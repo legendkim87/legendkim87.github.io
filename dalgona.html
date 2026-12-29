@@ -194,7 +194,7 @@ button{touch-action:manipulation}
 #game{width:min(100cqw,100cqh);height:auto;border-radius:18px;box-shadow:0 0 0 1px #e9ae6f57,0 14px 38px #0006}
 #toast{position:static;transform:none!important;opacity:1;white-space:normal;text-align:center;margin:0 auto;line-height:1.35;display:grid;place-items:center;max-width:100%;padding:2px 4px;font-size:13px;min-height:36px;color:#ffdb97;border:none;background:none;transition:none}
 #toast:not(.show){font-size:0}
-#toast:not(.show):after{content:"홈을 따라 천천히 긁거나 톡톡 찍어 봐";font-size:13px}
+#toast:not(.show):after{content:"손가락보다 위에 뜬 바늘로 홈을 따라 긁어 봐";font-size:13px}
 #toast.warn{color:#ff9983;background:#65130952}
 #shapeGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 #menuOverlay h1{font-size:24px;letter-spacing:-.045em}
@@ -284,7 +284,7 @@ button{touch-action:manipulation}
 <p class="sub">한 번에 다 파려고 하면 깨져!</p>
 <div id="shapeGrid"></div>
 <div id="pages"><button id="prev" aria-label="이전 모양들">◀</button><span id="page"></span><button id="more" aria-label="다음 모양들">▶</button></div>
-<div class="howto">홈을 직접 톡톡 찍거나 천천히 덧긁어 봐.<br>침을 바르면 6초 동안 부드러워져.</div>
+<div class="howto">바늘은 손가락보다 위에 떠 있어. 홈을 톡톡 찍거나 천천히 덧긁어 봐.<br>침을 바르면 6초 동안 부드러워져.</div>
 <div class="panelBtns" id="menuBtns" style="display:none">
       <button class="bigBtn" id="closeMenuBtn">계속 뽑기</button>
     </div>
@@ -636,14 +636,6 @@ function crumble(g,t,layer,won){
   g.drawImage(layer,-CX,-CY,W,W);g.restore()
  }
 }
-function lens(){
- if(!needle.down||!needle.touching||state!=="playing")return;
- const x=needle.x,y=needle.y,r=94,dx=clamp(x+(x>400?-140:140),104,696),dy=y<238?y+174:y-163;
- ctx.save();ctx.beginPath();ctx.arc(dx,dy,r,0,Math.PI*2);ctx.fillStyle="#ffe9c1";ctx.shadowBlur=12;ctx.shadowColor="#321200";ctx.fill();ctx.shadowBlur=0;ctx.clip();
- ctx.drawImage(canvas,(x-53)*DPR,(y-53)*DPR,106*DPR,106*DPR,dx-r,dy-r,r*2,r*2);
- ctx.strokeStyle="#fff0b8";ctx.lineWidth=10;ctx.stroke();ctx.beginPath();ctx.arc(dx,dy,11,0,Math.PI*2);ctx.strokeStyle="#371609";ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle="white";ctx.lineWidth=3;ctx.stroke();ctx.restore()
-}
-
 function buildWinLayers(){
   var hp = makeLayer(), hg = hp[1];
   hg.drawImage(candyCanvas,0,0,W,W);
@@ -1063,6 +1055,9 @@ function pointerPos(e){
   var fy = (e.clientY - r.top) / r.height * W;
   var x = fx, y = fy;
   if(e.pointerType === "touch"){
+    /* 손가락이 바늘을 가리지 않게 바늘 끝을 터치 지점보다 약 72px 위에 띄운다.
+       긁기·깨짐 판정은 이 바늘 끝 위치를 그대로 따른다. 마우스·펜은 커서 위치 그대로. */
+    y = fy - clamp(72 / r.width * W, 84, 150);
     needle.touchR = clamp(36 / r.width * W, 46, 92);
   }
   return [clamp(x,6,W-6), clamp(y,6,W-6), clamp(fx,6,W-6), clamp(fy,6,W-6)];
@@ -1298,7 +1293,15 @@ function drawNeedle(g, t){
   var px = Math.cos(ang+Math.PI/2), py = Math.sin(ang+Math.PI/2);
   var shOff = (7 + needle.lift*16) * (1 - needle.stab*0.55);
   // 손가락 닿은 곳과 바늘 끝을 잇는 안내선 (끝이 어디인지 눈으로 따라가게)
-  if(needle.touching && needle.down)lens();
+  if(needle.touching && needle.down){
+    g.save();
+    g.strokeStyle="rgba(255,233,189,.45)"; g.lineWidth=2.4; g.setLineDash([2,9]); g.lineCap="round";
+    g.beginPath(); g.moveTo(needle.fingerX, needle.fingerY); g.lineTo(tipX, tipY); g.stroke();
+    g.setLineDash([]);
+    g.strokeStyle="rgba(255,233,189,.55)"; g.lineWidth=2.6;
+    g.beginPath(); g.arc(needle.fingerX, needle.fingerY, needle.touchR*0.62, 0, Math.PI*2); g.stroke();
+    g.restore();
+  }
   // 그림자
   g.strokeStyle="rgba(30,14,2,"+(0.34-needle.lift*0.12)+")";
   g.lineWidth=6; g.lineCap="round";
