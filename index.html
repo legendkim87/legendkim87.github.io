@@ -11,40 +11,196 @@
 <meta property="og:url" content="https://legendkim87.github.io">
 <meta name="google-site-verification" content="eXJlhwmHVfiD4VhAV2jpiBCdt4yiSD45Hcm51ROyAic">
   <meta name="naver-site-verification" content="92cc5fd404edeb706e23b1cbb4ce9033a9910550">
+<meta name="theme-color" content="#090c14">
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,'Malgun Gothic',sans-serif;background:#0f1020;color:#fff;min-height:100vh}
-header{text-align:center;padding:36px 16px 8px}
-header h1{font-size:34px;letter-spacing:1px}
-header p{color:#aab;margin-top:8px;font-size:15px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px;max-width:1000px;margin:24px auto;padding:0 16px 40px}
-.card{display:block;text-decoration:none;color:#fff;border-radius:16px;overflow:hidden;background:#1b1d33;transition:transform .15s}
-.card:hover{transform:translateY(-4px)}
-.cover{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;font-size:64px;background-size:cover;background-position:center}
-.card .name{padding:12px;font-size:16px;font-weight:700;text-align:center}
-.card .desc{padding:0 12px 14px;font-size:13px;color:#aab;text-align:center}
-footer{text-align:center;color:#778;padding:20px;font-size:13px}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}body{background:#090c14;color:#f6f7fc;font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.03em;--mint:#62f4cb}
+a{text-decoration:none;color:inherit}button,input{font:inherit;color:inherit;border:none;background:none;padding:0}button{cursor:pointer;min-height:40px}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}button,a{touch-action:manipulation}button:focus-visible,a:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+header,main,footer{width:min(92%,1216px);margin:auto}header,nav,.logo,.row,.eyebrow,.controls,.actions,.play,.round,#tags,#finder,.label{display:flex;align-items:center}
+header{height:80px;gap:52px}.logo{font:bold italic 23px Arial,sans-serif;letter-spacing:-1.2px;font-weight:1000;gap:4px;white-space:nowrap}.logo svg{width:37px;height:37px;margin-right:4px;stroke:none;fill:var(--mint)}.logo span{color:var(--mint)}
+nav{gap:28px}nav button{font-size:15px;font-weight:700;color:#a2a9ba;position:relative}
+nav button.on,button:hover{color:var(--mint)}nav button.on:after{content:'';background:var(--mint);height:3px;width:14px;position:absolute;bottom:0;left:calc(50% - 7px);border-radius:5px}
+.round{width:42px;height:42px;justify-content:center;border-radius:50%;background:#121623ad;border:1px solid #ffffff36;backdrop-filter:blur(10px)}
+#search{margin-left:auto}#finder{background:#181e2d;gap:12px;padding:4px 14px;border-radius:14px;margin-bottom:18px}input{width:100%;min-width:0;outline:none}#finder:focus-within{box-shadow:0 0 0 1px var(--mint)}
+#hero{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;background:#110d24;height:clamp(325px,32vw,406px);box-shadow:inset 0 0 0 1px #ffffff1c;touch-action:pan-y}
+#art,#hero:before,#hero:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3}
+#art{left:auto;width:79%;object-position:center 68%}#hero:before{content:'';z-index:-2;background:linear-gradient(90deg,#110d24 22%,#110d24cc 33%,transparent 66%),linear-gradient(0deg,#040612b8,transparent 43%)}
+#hero:after{content:'';z-index:-1;background:radial-gradient(ellipse at 10% 0,#763fbb33,transparent 60%)}
+.copy{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 5% 18px}
+.eyebrow{font-size:14px;font-weight:750;color:var(--mint);gap:10px}.eyebrow:before{content:'';width:17px;height:13px;background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 6px);transform:skew(-25deg)}#category{color:#dddeea;border-left:1px solid #ffffff56;padding-left:11px;line-height:1}
+h1{font:italic 1000 clamp(38px,5.6vw,80px)/1.07 Arial,sans-serif;letter-spacing:-.06em;margin:14px 0 10px;transform:skew(-4deg);text-shadow:0 6px 25px #0007}
+h1 em{color:var(--mint)}.copy p{color:#e3e3f2;font-size:clamp(14px,1.35vw,17px);text-shadow:0 1px 5px #060719}
+.actions{gap:12px;margin-top:28px}.play{background:var(--mint);color:#061a1b;font-weight:850;gap:9px;padding:0 24px;border-radius:14px;height:50px}.play:hover{background:#adffe7}.play svg{width:17px;fill:currentColor}
+.actions .round{width:50px;height:50px}.liked{color:var(--mint)}.liked svg{fill:currentColor}
+.controls{position:absolute;bottom:21px;right:24px;gap:8px}.controls button{width:40px;height:40px}.controls #count{font:700 14px Arial;color:white;text-shadow:0 2px 4px black;padding-right:6px}
+#dots{position:absolute;bottom:15px;left:5%;display:flex;gap:5px}#dots i{width:20px;height:3px;border-radius:4px;background:#ffffff56}#dots .active{background:var(--mint);width:40px}
+.row{justify-content:space-between;gap:10px;margin:36px 0 20px}.label{gap:10px;white-space:nowrap}h2{font-size:23px;letter-spacing:-.05em}#total{color:var(--mint);font-size:16px;font-weight:800}
+#tags{overflow:auto;gap:7px;scrollbar-width:none}#tags button{color:#c0c6d5;border-radius:60px;background:#171c29;padding:0 16px;font-weight:650;font-size:14px;white-space:nowrap}#tags button.on{background:#ecf0fa;color:#101320}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:30px 18px}
+article{position:relative}article a{display:block}article img{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:top;border-radius:17px;background:#151a25;transition:transform .18s}
+article a:hover img{transform:translateY(-4px)}article a:hover h3{color:var(--mint)}
+article .round{position:absolute;right:5px;top:auto;bottom:61px;transform:translateY(-4px);width:38px;height:38px;min-height:38px;background:#080b17bb;border-color:#ffffff42}
+article .round svg{width:18px}article h3{font-size:16px;margin:11px 0 3px;line-height:23px}small{display:block;color:#a2adc2;font-size:13px;line-height:20px}article h3,small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#empty{padding:70px 0;text-align:center;color:#bcc4d6}#empty button{display:block;margin:12px auto;color:var(--mint)}
+footer{margin-top:50px;padding:24px 0 35px;border-top:1px solid #202535;font-size:13px;color:#8691aa}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.row{align-items:flex-start;flex-direction:column;gap:14px;margin:25px 0 16px}#tags{width:100%}}
+@media(max-width:800px){header{gap:22px}nav{gap:15px}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 14px}#art{width:82%}#hero{height:295px}.copy p{max-width:40%;word-break:keep-all}.controls{right:14px;bottom:12px}}
+@media(max-width:620px){
+ header{height:auto;padding:14px 0 12px;flex-wrap:wrap;gap:4px}.logo{font-size:21px}.logo svg{width:32px;height:32px}nav{order:3;width:100%;gap:24px}nav button{font-size:14px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:21px 13px}#hero{height:clamp(310px,91vw,400px);border-radius:18px}
+ #art{width:100%;height:111%;object-fit:cover;top:-26%;object-position:center bottom}
+ #hero:before{background:linear-gradient(0deg,#0d0c20 11%,#0d0c20eb 22%,#0d0c2085 42%,transparent 67%)}#hero:after{background:linear-gradient(180deg,#02031673,transparent 28%)}
+ .copy{justify-content:end;padding:0 16px 23px}.eyebrow{position:absolute;top:15px;left:16px;font-size:12px;background:#060923b8;padding:6px 10px;border-radius:7px;gap:7px}.eyebrow:before{height:10px}.copy p{max-width:none;font-size:13px}
+ h1{font-size:clamp(30px,9.8vw,46px);margin:0 0 6px}.actions{margin-top:16px;gap:8px}.play{padding:0 15px;height:42px;font-size:15px}.actions .round{width:42px;height:42px}
+ .controls{right:12px;bottom:24px;gap:5px}#count{display:none}#dots{bottom:9px;left:18px}#dots i{width:12px}#dots .active{width:23px}
+ h2{font-size:21px}article h3{font-size:15px}small{font-size:12px}.row{gap:11px}#tags button{padding:0 14px;font-size:13px}
+}
+@media(max-width:370px){.controls{gap:2px;right:7px}.copy{padding-left:11px}.play{padding:0 7px;gap:4px;font-size:14px}article h3{font-size:13px}.actions{gap:4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-<h1>🕹️ 미소 오락실</h1>
-<p>설치 없이, 골라서 바로 플레이</p>
+<a class="logo" href="./" aria-label="미소 오락실 홈"><svg viewBox="0 0 40 40"><path d="M8 9H4V4h5v5h5v4h12V9h5V4h5v5h-5v5h5v5h4v12h-5v-5h-4v6h-5v4h-5v-5h5v-4H14v4h5v5h-5v-4H9v-6H5v5H0V19h4v-5h5V9zm3 9v5h5v-5zm13 0v5h5v-5z" fill-rule="evenodd"/></svg>MISO <span>ARCADE</span></a>
+<nav aria-label="게임 목록"><button class="on">홈</button><button>최근 플레이</button><button>찜한 게임</button></nav>
+<button class="round" id="search" aria-label="게임 검색" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/></svg></button>
 </header>
-<main class="grid">
-<a class="card" href="sky1945.html"><div class="cover" style="background-image:url(covers/sky1945.webp)"></div><div class="name">스카이 스트라이크 1945</div><div class="desc">하늘을 가르는 슈팅</div></a>
-<a class="card" href="turbo.html"><div class="cover" style="background-image:url(covers/turbo.webp)"></div><div class="name">터보 하이웨이</div><div class="desc">아슬아슬 추월 레이싱</div></a>
-<a class="card" href="hidden.html"><div class="cover" style="background-image:url(covers/hidden.png)"></div><div class="name">Hidden Hidden</div><div class="desc">사라진 배의 비밀, 틀린그림 찾기</div></a>
-<a class="card" href="nightshift.html"><div class="cover" style="background-image:url(covers/nightshift.png)"></div><div class="name">NIGHTSHIFT</div><div class="desc">밤의 튜닝 숍과 레이싱</div></a>
-<a class="card" href="salon.html"><div class="cover" style="background-image:url(covers/salon-pink.png)"></div><div class="name">미소살롱</div><div class="desc">헤어·메이크업·네일아트</div></a>
-<a class="card" href="https://legendkim86.github.io/dead-air/"><div class="cover" style="background-image:url(covers/dead-air.webp)"></div><div class="name">DEAD AIR</div><div class="desc">인천항 최후의 무전 · FPS</div></a>
-<a class="card" href="tetris.html"><div class="cover" style="background-image:url(covers/tetris.png)"></div><div class="name">테트리스</div><div class="desc">떨어지는 블록 퍼즐</div></a>
-<a class="card" href="omok.html"><div class="cover" style="background-image:url(covers/omok.png)"></div><div class="name">오목</div><div class="desc">다섯 개를 먼저 이어라</div></a>
-<a class="card" href="pool.html"><div class="cover" style="background-image:url(covers/pool.png)"></div><div class="name">포켓볼</div><div class="desc">조준하고 한 방에</div></a>
-<a class="card" href="go.html"><div class="cover" style="background-image:url(covers/go.png)"></div><div class="name">바둑</div><div class="desc">차분한 한 수</div></a>
-<a class="card" href="dalgona.html"><div class="cover" style="background-image:url(covers/dalgona.png)"></div><div class="name">달고나 뽑기</div><div class="desc">깨지지 않게 바늘로 콕콕</div></a>
-<a class="card" href="hourglass.html"><div class="cover" style="background-image:url(covers/hourglass.webp)"></div><div class="name">모래시계의 그림자</div><div class="desc">던전 탈출 어드벤처</div></a>
+<main>
+<div hidden id="finder"><input type="search" aria-label="게임 찾기" placeholder="게임 이름이나 장르를 입력해 봐"><button>닫기</button></div>
+<section id="hero" aria-label="추천 게임" hidden>
+<img id="art" alt="">
+<div class="copy">
+<div class="eyebrow">오늘의 추천<span id="category"></span></div>
+<h1></h1><p></p>
+<div class="actions"><a class="play"><svg viewBox="0 0 24 24"><path d="M5 3v18l15-9z"/></svg>바로 플레이</a><button id="like" class="round"></button></div>
+</div>
+<div id="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="controls"><span id="count"></span><button id="prev" class="round" aria-label="이전 추천"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><button id="pause" class="round"></button><button id="next" class="round" aria-label="다음 추천"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div>
+</section>
+<div class="row"><div class="label"><h2>전체 게임</h2><span id="total">12</span></div><div id="tags" aria-label="장르"></div></div>
+<section class="grid">
+<article data-tag="액션">
+<a href="sky1945.html"><img src="covers/sky1945.webp" alt="" ><h3>스카이 스트라이크 1945</h3><small>하늘을 가르는 슈팅</small></a>
+</article>
+<article data-tag="레이싱">
+<a href="turbo.html"><img src="covers/turbo.webp" alt="" ><h3>터보 하이웨이</h3><small>아슬아슬 추월 레이싱</small></a>
+</article>
+<article data-tag="퍼즐">
+<a href="hidden.html"><img src="covers/hidden.png" alt="" ><h3>Hidden Hidden</h3><small>사라진 배의 비밀, 틀린그림 찾기</small></a>
+</article>
+<article data-tag="레이싱">
+<a href="nightshift.html"><img src="covers/nightshift.png" alt="" ><h3>NIGHTSHIFT</h3><small>밤의 튜닝 숍과 레이싱</small></a>
+</article>
+<article data-tag="꾸미기">
+<a href="salon.html"><img src="covers/salon-pink.png" alt="" ><h3>미소살롱</h3><small>헤어·메이크업·네일아트</small></a>
+</article>
+<article data-tag="액션">
+<a href="https://legendkim86.github.io/dead-air/"><img src="covers/dead-air.webp" alt="" ><h3>DEAD AIR</h3><small>인천항 최후의 무전 · FPS</small></a>
+</article>
+<article data-tag="퍼즐">
+<a href="tetris.html"><img src="covers/tetris.png" alt="" loading="lazy"><h3>테트리스</h3><small>떨어지는 블록 퍼즐</small></a>
+</article>
+<article data-tag="보드">
+<a href="omok.html"><img src="covers/omok.png" alt="" loading="lazy"><h3>오목</h3><small>다섯 개를 먼저 이어라</small></a>
+</article>
+<article data-tag="스포츠">
+<a href="pool.html"><img src="covers/pool.png" alt="" loading="lazy"><h3>포켓볼</h3><small>조준하고 한 방에</small></a>
+</article>
+<article data-tag="보드">
+<a href="go.html"><img src="covers/go.png" alt="" loading="lazy"><h3>바둑</h3><small>차분한 한 수</small></a>
+</article>
+<article data-tag="퍼즐">
+<a href="dalgona.html"><img src="covers/dalgona.png" alt="" loading="lazy"><h3>달고나 뽑기</h3><small>깨지지 않게 바늘로 콕콕</small></a>
+</article>
+<article data-tag="모험">
+<a href="hourglass.html"><img src="covers/hourglass.webp" alt="" loading="lazy"><h3>모래시계의 그림자</h3><small>던전 탈출 어드벤처</small></a>
+</article>
+
+</section>
+<div id="empty" hidden><p></p><button>전체 게임 보기</button></div>
 </main>
-<footer>미소 오락실 · 무료 웹게임</footer>
+<footer>© MISO ARCADE　·　미소 오락실</footer>
+<script>
+const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s))
+const grid=$('.grid'),input=$('input'),hero=$('#hero'),nav=all('nav button')
+const games=all('article').map(el=>({el,key:el.querySelector('a').getAttribute('href'),title:el.querySelector('h3').textContent,tag:el.dataset.tag,img:el.querySelector('img').getAttribute('src')}))
+const heart='<svg viewBox="0 0 24 24"><path d="M12 21 3 12C-3 4 7 0 12 7c5-7 15-3 9 5Z"/></svg>'
+function read(k){try{const ids=JSON.parse(localStorage.getItem('miso.'+k));if(Array.isArray(ids))return ids.filter(x=>games.some(g=>g.key===x))}catch{}return []}
+function save(k,v){try{localStorage.setItem('miso.'+k,JSON.stringify(v))}catch{}}
+let liked=read('likes'),recent=read('history'),mode=0,tag='전체',idx=0
+function record(g){recent=[g.key,...recent.filter(x=>x!==g.key)];save('history',recent)}
+function mark(btn,g){
+ const active=liked.includes(g.key)
+ btn.innerHTML=heart;btn.classList.toggle('liked',active)
+ btn.setAttribute('aria-pressed',active);btn.setAttribute('aria-label',g.title+' 찜하기')
+ btn.onclick=()=>{liked=active?liked.filter(x=>x!==g.key):[g.key,...liked];save('likes',liked);paint()}
+}
+games.forEach(g=>{
+ g.btn=document.createElement('button');g.btn.className='round';g.el.append(g.btn)
+ g.el.querySelector('a').onclick=()=>record(g)
+})
+const picks=[
+ [games[3],'NIGHT<em>SHIFT</em>','밤거리를 빛낼 나만의 차를 튜닝해 봐.','68%'],
+ [games[2],'Hidden <em>Hidden</em>','두 그림의 차이를 찾아 보물 창고를 열어 봐.','67%'],
+ [games[0],'SKY STRIKE <em>1945</em>','적의 포화를 뚫고 하늘을 지켜라.','55%']
+]
+let timer,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
+function schedule(){
+ clearTimeout(timer)
+ $('#pause').innerHTML='<svg viewBox="0 0 24 24">'+(paused?'<path fill="currentColor" d="M7 4v16l13-8Z"/>':'<path stroke-width="4" d="M8 5v14m8-14v14"/>')+'</svg>'
+ $('#pause').setAttribute('aria-label',paused?'추천 자동 재생':'추천 일시정지')
+ if(!paused&&!document.hidden&&!hero.hidden)timer=setTimeout(()=>slide(1),6500)
+}
+function slide(d){
+ idx=(idx+d+picks.length)%picks.length
+ const [g,name,copy,pos]=picks[idx]
+ $('#art').src=g.img;$('#art').style.objectPosition='center '+pos
+ if(d&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#art').animate([{opacity:.55,transform:'scale(1.04)'},{opacity:1,transform:'scale(1)'}],{duration:420,easing:'ease-out'})
+ $('h1').innerHTML=name;$('.copy p').textContent=copy;$('#category').textContent=g.tag
+ $('.play').href=g.key;$('.play').onclick=()=>record(g)
+ $('#count').textContent='0'+(idx+1)+' / 03'
+ all('#dots i').forEach((e,i)=>e.classList.toggle('active',i===idx))
+ mark($('#like'),g);schedule()
+}
+$('#prev').onclick=()=>slide(-1);$('#next').onclick=()=>slide(1)
+$('#pause').onclick=()=>{paused=!paused;schedule()}
+document.addEventListener('visibilitychange',schedule)
+let start
+hero.ontouchstart=e=>{start=e.touches[0];clearTimeout(timer)}
+hero.ontouchend=e=>{
+ const t=e.changedTouches[0],dx=t.clientX-start.clientX
+ if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(t.clientY-start.clientY)*1.5)slide(dx<0?1:-1)
+ else schedule()
+}
+hero.ontouchcancel=schedule
+for(const t of ['전체',...new Set(games.map(g=>g.tag))]){
+ const b=document.createElement('button');b.textContent=t;b.onclick=()=>{tag=t;paint()};$('#tags').append(b)
+}
+function norm(s){return s.toLowerCase().replace(/[\s-]/g,'')}
+function paint(){
+ let q=norm(input.value)
+ hero.hidden=mode!==0||!$('#finder').hidden
+ nav.forEach((b,i)=>{b.classList.toggle('on',i===mode);b.setAttribute('aria-pressed',i===mode)})
+ all('#tags button').forEach(b=>{b.classList.toggle('on',b.textContent===tag);b.setAttribute('aria-pressed',b.textContent===tag)})
+ $('h2').textContent=q?'검색 결과':['전체 게임','최근 플레이','찜한 게임'][mode]
+ const source=mode?(mode===1?recent:liked).map(k=>games.find(g=>g.key===k)):games
+ const visible=source.filter(g=>(tag==='전체'||g.tag===tag)&&norm(g.el.textContent+g.tag+({'NIGHTSHIFT':'나이트시프트','Hidden Hidden':'히든히든','DEAD AIR':'데드에어'}[g.title]||'')).includes(q))
+ grid.replaceChildren(...visible.map(g=>{mark(g.btn,g);return g.el}))
+ $('#total').textContent=visible.length;$('#empty').hidden=visible.length>0
+ $('#empty p').textContent=q||tag!=='전체'?'일치하는 게임이 없어.':mode===1?'게임을 시작하면 여기에 모여.':'마음에 드는 게임에 하트를 눌러 봐.'
+ mark($('#like'),picks[idx][0]);schedule()
+}
+function view(i,find=false){
+ mode=i;tag='전체';input.value='';$('#finder').hidden=!find;$('#tags').scrollLeft=0
+ $('#search').setAttribute('aria-expanded',find);paint();if(find)input.focus()
+}
+nav.forEach((b,i)=>b.onclick=()=>view(i))
+$('#search').onclick=()=>view(0,$('#finder').hidden)
+$('#finder button').onclick=$('#empty button').onclick=()=>view(0)
+input.oninput=paint;input.onkeydown=e=>{if(e.key==='Escape')view(0)}
+window.addEventListener('pageshow',e=>{if(e.persisted)paint()})
+slide(0);paint()
+</script>
 </body>
 </html>
