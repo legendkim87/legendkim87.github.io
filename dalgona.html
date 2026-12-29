@@ -1056,10 +1056,10 @@ function pointerPos(e){
   var x = fx, y = fy;
   if(e.pointerType === "touch"){
     /* 손가락이 바늘을 가리지 않게, 손가락이 바늘 기준 오른쪽 아래에 오도록
-       바늘 끝을 터치 지점보다 왼쪽으로 약 45px, 위로 약 55px 띄운다.
+       바늘 끝을 터치 지점보다 왼쪽으로 약 65px, 위로 약 75px 띄운다.
        긁기·깨짐 판정은 이 바늘 끝 위치를 그대로 따른다. 마우스·펜은 커서 위치 그대로. */
-    x = fx - clamp(45 / r.width * W, 52, 105);
-    y = fy - clamp(55 / r.width * W, 64, 128);
+    x = fx - clamp(65 / r.width * W, 75, 152);
+    y = fy - clamp(75 / r.width * W, 87, 175);
     needle.touchR = clamp(36 / r.width * W, 46, 92);
   }
   return [clamp(x,6,W-6), clamp(y,6,W-6), clamp(fx,6,W-6), clamp(fy,6,W-6)];
