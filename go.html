@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>바둑</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <style>
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      :root {
+        --bg: #171512;
+        --panel: #221f1a;
+        --panel-2: #2b2721;
+        --ink: #f3ead9;
+        --muted: #b8ab93;
+        --line: #3d372d;
+        --accent: #e0a458;
+        --accent-ink: #241a0d;
+        --danger: #e07856;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #ece5d8;
+          --panel: #f7f1e5;
+          --panel-2: #efe6d4;
+          --ink: #2c2519;
+          --muted: #7a6c54;
+          --line: #d8cbb2;
+          --accent: #b97c2e;
+          --accent-ink: #fff8ec;
+          --danger: #b94f30;
+        }
+      }
+      html, body { margin: 0; }
+      body {
+        background:
+          radial-gradient(1100px 520px at 50% -10%, rgba(224,164,88,.14), transparent 60%),
+          var(--bg);
+        color: var(--ink);
+        font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+        min-height: 100dvh;
+        padding: 12px 10px max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 22px);
+      }
+      .wrap { max-width: 1320px; margin: 0 auto; }
+      .layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; align-items: start; }
+      @media (max-width: 820px) {
+        body { padding-left: 6px; padding-right: 6px; }
+        .layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      }
+
+      /* status bar */
+      .status {
+        display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        margin: 2px 2px 10px;
+      }
+      .turn-dot {
+        width: 26px; height: 26px; border-radius: 50%; flex: none;
+        box-shadow: 0 3px 8px rgba(0,0,0,.45), inset 0 -3px 6px rgba(0,0,0,.35);
+        transition: background .25s;
+      }
+      .turn-dot.black { background: radial-gradient(circle at 32% 28%, #6b6b72, #17171a 62%); }
+      .turn-dot.white { background: radial-gradient(circle at 32% 28%, #ffffff, #cfc9bd 68%); }
+      .status h1 { font-size: 21px; margin: 0; letter-spacing: -.02em; font-weight: 750; }
+      .status .sub { color: var(--muted); font-size: 13.5px; width: 100%; margin-top: -6px; }
+      .thinking { display: inline-flex; gap: 4px; margin-left: 2px; vertical-align: middle; }
+      .thinking i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: blink 1s infinite; }
+      .thinking i:nth-child(2) { animation-delay: .18s; } .thinking i:nth-child(3) { animation-delay: .36s; }
+      @keyframes blink { 0%,100% { opacity: .25; transform: translateY(0);} 50% { opacity: 1; transform: translateY(-2px);} }
+      @media (prefers-reduced-motion: reduce) { .thinking i { animation: none; } .stone.fresh { animation: none !important; } }
+
+      /* board */
+      .board-frame {
+        background: linear-gradient(145deg, #8a5a2b, #6f4520 55%, #5d3a1b);
+        padding: clamp(5px, 1.2vw, 12px);
+        border-radius: 12px;
+        box-shadow: 0 24px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,220,170,.35), inset 0 -2px 6px rgba(0,0,0,.4);
+      }
+      .board {
+        position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 6px;
+        background:
+          repeating-linear-gradient(93deg, rgba(120,72,20,.10) 0 3px, transparent 3px 11px),
+          repeating-linear-gradient(2deg, rgba(255,214,150,.07) 0 2px, transparent 2px 17px),
+          linear-gradient(150deg, #eec27f, #e2ab5c 55%, #d99f4e);
+        box-shadow: inset 0 0 0 1px rgba(90,55,15,.35), inset 0 2px 14px rgba(120,70,10,.25);
+        cursor: pointer; touch-action: manipulation; user-select: none;
+      }
+      .board svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+      .coord {
+        position: absolute; transform: translate(-50%, -50%);
+        font-size: clamp(7px, 1.6vw, 10px); font-weight: 600; color: rgba(84,50,14,.75);
+        pointer-events: none;
+      }
+      .stone {
+        position: absolute; border-radius: 50%; pointer-events: none;
+        transform: translate(-50%, -50%);
+      }
+      .stone.fresh { animation: place .16s ease-out; }
+      @keyframes place { from { transform: translate(-50%,-62%) scale(1.12); } to { transform: translate(-50%,-50%) scale(1); } }
+      .stone.black {
+        background: radial-gradient(circle at 33% 27%, #7a7a82, #26262b 48%, #0c0c0f 78%);
+        box-shadow: 0 3px 5px rgba(60,35,5,.55), inset 0 -3px 6px rgba(0,0,0,.6), inset 0 2px 3px rgba(255,255,255,.18);
+      }
+      .stone.white {
+        background: radial-gradient(circle at 33% 27%, #ffffff, #f1ead9 52%, #c9bfa8 88%);
+        box-shadow: 0 3px 5px rgba(60,35,5,.5), inset 0 -3px 6px rgba(120,100,60,.35), inset 0 2px 3px rgba(255,255,255,.9);
+      }
+      .stone.last::after {
+        content: ""; position: absolute; inset: 34%; border-radius: 50%;
+        border: 2px solid #e04a3a; box-sizing: border-box;
+      }
+      .stone.ghost { opacity: .45; animation: none; box-shadow: none; }
+      .terr {
+        position: absolute; transform: translate(-50%,-50%); pointer-events: none;
+        width: 26%; height: 26%; border-radius: 22%;
+      }
+      .terr.black { background: rgba(20,20,24,.85); }
+      .terr.white { background: rgba(255,252,244,.92); box-shadow: inset 0 0 0 1px rgba(90,70,40,.4); }
+      .terr-wrap { position: absolute; pointer-events: none; transform: translate(-50%,-50%); }
+
+      /* side panel */
+      .panel { display: grid; gap: 14px; }
+      .card {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+        padding: 16px;
+      }
+      .card h2 { font-size: 13px; margin: 0 0 10px; color: var(--muted); font-weight: 700; letter-spacing: .02em; }
+      .score-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 15px; }
+      .score-row + .score-row { border-top: 1px dashed var(--line); }
+      .mini { width: 20px; height: 20px; border-radius: 50%; flex: none; box-shadow: 0 2px 5px rgba(0,0,0,.4); }
+      .mini.black { background: radial-gradient(circle at 33% 28%, #6b6b72, #141418 65%); }
+      .mini.white { background: radial-gradient(circle at 33% 28%, #fff, #d5cdbb 70%); }
+      .score-row .who { font-weight: 700; }
+      .score-row .cap { margin-left: auto; color: var(--muted); font-size: 13.5px; }
+      .score-row .cap b { color: var(--ink); font-size: 15px; }
+      .estimate { margin-top: 10px; font-size: 13.5px; color: var(--muted); min-height: 1.2em; }
+      .estimate b { color: var(--accent); }
+
+      .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+      .seg button {
+        appearance: none; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted);
+        border-radius: 11px; padding: 10px 4px; font: inherit; font-size: 14px; font-weight: 650;
+        cursor: pointer; min-height: 44px; line-height: 1.25;
+      }
+      .seg button small { display: block; font-size: 11px; font-weight: 550; opacity: .8; margin-top: 1px; }
+      .seg button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .seg button:active { transform: scale(.97); }
+
+      .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .actions button {
+        appearance: none; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink);
+        border-radius: 12px; padding: 12px 6px; font: inherit; font-size: 15px; font-weight: 700;
+        cursor: pointer; min-height: 48px;
+      }
+      .actions button:active { transform: scale(.97); }
+      .actions button:disabled { opacity: .38; cursor: default; transform: none; }
+      .actions .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); grid-column: 1 / -1; }
+      .actions .danger { color: var(--danger); }
+      .hint { color: var(--muted); font-size: 13px; line-height: 1.65; margin: 0; }
+      .hint b { color: var(--ink); }
+
+      /* result overlay */
+      .overlay {
+        position: fixed; inset: 0; background: rgba(12,10,7,.62); backdrop-filter: blur(3px);
+        display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10;
+      }
+      .overlay.show { display: flex; }
+      .result {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 20px;
+        padding: 28px 26px 22px; max-width: 360px; width: 100%; text-align: center;
+        box-shadow: 0 30px 70px rgba(0,0,0,.55);
+        animation: pop .22s ease-out;
+      }
+      @keyframes pop { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+      .result .big-stone { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 14px; box-shadow: 0 10px 22px rgba(0,0,0,.45); }
+      .result .big-stone.black { background: radial-gradient(circle at 33% 27%, #7a7a82, #26262b 48%, #0c0c0f 78%); }
+      .result .big-stone.white { background: radial-gradient(circle at 33% 27%, #fff, #f1ead9 52%, #c9bfa8 88%); }
+      .result h2 { margin: 0 0 6px; font-size: 24px; letter-spacing: -.02em; }
+      .result p { margin: 0 0 18px; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+      .result button {
+        appearance: none; border: 0; background: var(--accent); color: var(--accent-ink);
+        font: inherit; font-size: 16px; font-weight: 750; border-radius: 13px;
+        padding: 14px 22px; cursor: pointer; min-height: 50px; width: 100%;
+      }
+      .result button.ghost-btn { background: transparent; color: var(--muted); margin-top: 6px; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="layout">
+        <section>
+          <div class="status">
+            <div class="turn-dot black" id="turnDot"></div>
+            <h1 id="statusTitle">네 차례야, 흑돌부터 둬</h1>
+            <div class="sub" id="statusSub">교차점을 눌러 돌을 놓으면 돼. 상대 돌을 빈틈없이 둘러싸면 잡을 수 있어.</div>
+          </div>
+          <div class="board-frame">
+            <div class="board" id="board" role="application" aria-label="바둑판"></div>
+          </div>
+        </section>
+
+        <aside class="panel">
+          <div class="card">
+            <h2>대국 상황</h2>
+            <div class="score-row">
+              <span class="mini black"></span><span class="who">너 (흑)</span>
+              <span class="cap">잡은 돌 <b id="capBlack">0</b></span>
+            </div>
+            <div class="score-row">
+              <span class="mini white"></span><span class="who">뮬슨 (백)</span>
+              <span class="cap">잡은 돌 <b id="capWhite">0</b></span>
+            </div>
+            <div class="estimate" id="estimate"></div>
+          </div>
+
+          <div class="card">
+            <h2>난이도</h2>
+            <div class="seg" id="diffSeg">
+              <button data-diff="easy" class="on">쉬움<small>초딩 모드</small></button>
+              <button data-diff="normal">보통<small>동네 기원</small></button>
+              <button data-diff="hard">어려움<small>봐주기 없음</small></button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>바둑판 크기</h2>
+            <div class="seg" id="sizeSeg">
+              <button data-size="9">9×9<small>짧고 굵게</small></button>
+              <button data-size="13" class="on">13×13<small>적당히</small></button>
+              <button data-size="19">19×19<small>정식 대국</small></button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="actions">
+              <button id="passBtn">패스</button>
+              <button id="undoBtn">무르기</button>
+              <button id="scoreBtn">형세 판단</button>
+              <button id="resignBtn" class="danger">기권</button>
+              <button id="newBtn" class="primary">새 대국</button>
+            </div>
+          </div>
+
+          <p class="hint">
+            <b>규칙 한 줄:</b> 상대 돌 무리를 상하좌우로 빈틈없이 둘러싸면 그 돌을 잡아.
+            둘 다 연속으로 패스하면 계가해서 승부를 가려. 백은 덤 <b>6.5집</b>을 받아.
+          </p>
+        </aside>
+      </div>
+    </main>
+
+    <div class="overlay" id="overlay">
+      <div class="result">
+        <div class="big-stone black" id="resultStone"></div>
+        <h2 id="resultTitle">이겼어!</h2>
+        <p id="resultText"></p>
+        <button id="againBtn">한 판 더</button>
+        <button class="ghost-btn" id="closeBtn">판 구경하기</button>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+      var EMPTY = 0, BLACK = 1, WHITE = 2, KOMI = 6.5;
+
+      var N = 13;
+      var board = [], turn = BLACK, koPoint = -1, lastMove = -1;
+      var captured = { 1: 0, 2: 0 };       // stones captured BY each color
+      var passes = 0, moveNo = 0, gameOver = false, aiBusy = false;
+      var difficulty = "easy";
+      var moveHistory = [];
+      var territory = null;                // after scoring: array of 0/1/2
+      var hoverIdx = -1;
+      var animatedFor = -2;
+
+      var boardEl = document.getElementById("board");
+      var titleEl = document.getElementById("statusTitle");
+      var subEl = document.getElementById("statusSub");
+      var dotEl = document.getElementById("turnDot");
+
+      /* ---------- core rules ---------- */
+      function neighbors(idx) {
+        var x = idx % N, y = (idx / N) | 0, out = [];
+        if (x > 0) out.push(idx - 1);
+        if (x < N - 1) out.push(idx + 1);
+        if (y > 0) out.push(idx - N);
+        if (y < N - 1) out.push(idx + N);
+        return out;
+      }
+      function groupInfo(b, idx) {
+        var color = b[idx], stack = [idx], seen = {}, stones = [], libs = {};
+        seen[idx] = true;
+        while (stack.length) {
+          var cur = stack.pop();
+          stones.push(cur);
+          var ns = neighbors(cur);
+          for (var i = 0; i < ns.length; i++) {
+            var n = ns[i];
+            if (b[n] === EMPTY) libs[n] = true;
+            else if (b[n] === color && !seen[n]) { seen[n] = true; stack.push(n); }
+          }
+        }
+        return { stones: stones, liberties: Object.keys(libs).length, libList: Object.keys(libs).map(Number) };
+      }
+      // returns {board, captured:[idx...], ko} or null if illegal
+      function tryMove(b, idx, color, ko) {
+        if (b[idx] !== EMPTY || idx === ko) return null;
+        var nb = b.slice();
+        nb[idx] = color;
+        var opp = 3 - color, capturedStones = [], checked = {};
+        var ns = neighbors(idx);
+        for (var i = 0; i < ns.length; i++) {
+          var n = ns[i];
+          if (nb[n] === opp && !checked[n]) {
+            var g = groupInfo(nb, n);
+            g.stones.forEach(function (s) { checked[s] = true; });
+            if (g.liberties === 0) capturedStones = capturedStones.concat(g.stones);
+          }
+        }
+        capturedStones.forEach(function (s) { nb[s] = EMPTY; });
+        var mine = groupInfo(nb, idx);
+        if (mine.liberties === 0) return null; // suicide
+        var newKo = -1;
+        if (capturedStones.length === 1 && mine.stones.length === 1 && mine.liberties === 1) {
+          newKo = capturedStones[0];
+        }
+        return { board: nb, captured: capturedStones, ko: newKo };
+      }
+      function legalMoves(b, color, ko) {
+        var out = [];
+        for (var i = 0; i < N * N; i++) {
+          if (b[i] === EMPTY && i !== ko && tryMove(b, i, color, ko)) out.push(i);
+        }
+        return out;
+      }
+      function isOwnEye(b, idx, color) {
+        var ns = neighbors(idx);
+        for (var i = 0; i < ns.length; i++) if (b[ns[i]] !== color) return false;
+        var x = idx % N, y = (idx / N) | 0, bad = 0, diag = 0;
+        [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function (d) {
+          var nx = x + d[0], ny = y + d[1];
+          if (nx < 0 || ny < 0 || nx >= N || ny >= N) { bad++; return; }
+          diag++;
+          if (b[ny * N + nx] === 3 - color) bad++;
+        });
+        return diag === 4 ? bad <= 1 : bad <= 1;
+      }
+      // area scoring: stones + surrounded empty points
+      function scoreBoard(b) {
+        var seen = new Array(N * N).fill(false);
+        var score = { 1: 0, 2: 0 }, terr = new Array(N * N).fill(0);
+        for (var i = 0; i < N * N; i++) {
+          if (b[i] !== EMPTY) { score[b[i]]++; continue; }
+          if (seen[i]) continue;
+          var region = [], stack = [i], borders = {};
+          seen[i] = true;
+          while (stack.length) {
+            var cur = stack.pop(); region.push(cur);
+            neighbors(cur).forEach(function (n) {
+              if (b[n] === EMPTY && !seen[n]) { seen[n] = true; stack.push(n); }
+              else if (b[n] !== EMPTY) borders[b[n]] = true;
+            });
+          }
+          var keys = Object.keys(borders);
+          if (keys.length === 1) {
+            var c = Number(keys[0]);
+            score[c] += region.length;
+            region.forEach(function (r) { terr[r] = c; });
+          }
+        }
+        return { black: score[1], white: score[2] + KOMI, territory: terr };
+      }
+
+      /* ---------- AI ---------- */
+      function moveValue(b, idx, color, ko) {
+        var res = tryMove(b, idx, color, ko);
+        if (!res) return -Infinity;
+        var nb = res.board, opp = 3 - color, v = 0;
+        var x = idx % N, y = (idx / N) | 0;
+
+        v += res.captured.length * 14;                       // capturing
+        if (res.captured.length >= 3) v += 10;
+
+        // saving own stones in atari / connecting
+        var seenG = {}, friendlyGroups = 0;
+        neighbors(idx).forEach(function (n) {
+          if (b[n] === color && !seenG[n]) {
+            var g = groupInfo(b, n);
+            g.stones.forEach(function (s) { seenG[s] = true; });
+            friendlyGroups++;
+            if (g.liberties === 1) v += 6 + g.stones.length * 11;  // rescue
+            else if (g.liberties === 2) v += g.stones.length * 1.6;
+          }
+        });
+        if (friendlyGroups > 1) v += (friendlyGroups - 1) * 5;      // connect
+
+        // attacking: enemy groups left in atari / short of liberties
+        var seenE = {};
+        neighbors(idx).forEach(function (n) {
+          if (nb[n] === opp && !seenE[n]) {
+            var g = groupInfo(nb, n);
+            g.stones.forEach(function (s) { seenE[s] = true; });
+            if (g.liberties === 1) v += 5 + g.stones.length * 9;   // atari
+            else if (g.liberties === 2) v += g.stones.length * 2.2;
+          }
+        });
+
+        var mine = groupInfo(nb, idx);
+        if (mine.liberties === 1 && res.captured.length === 0) v -= 13 + mine.stones.length * 6; // self-atari
+        else v += Math.min(mine.liberties, 6) * 0.9;
+
+        if (isOwnEye(b, idx, color)) v -= 30;                        // don't fill own eye
+
+        // shape / position
+        var edge = Math.min(x, y, N - 1 - x, N - 1 - y);
+        var stonesOnBoard = 0;
+        for (var i = 0; i < N * N; i++) if (b[i] !== EMPTY) stonesOnBoard++;
+        var opening = stonesOnBoard < N * 1.6;
+        if (edge === 0) v -= opening ? 7 : 3.5;
+        else if (edge === 1) v -= opening ? 2.5 : 0.5;
+        else if (edge === 2) v += opening ? 3.2 : 0.8;
+        else if (edge === 3) v += opening ? 2.6 : 0.5;
+
+        // stay near the action once the game is going; spread out early
+        var near = 0, adj = 0;
+        for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) {
+          var nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= N || ny >= N || (dx === 0 && dy === 0)) continue;
+          if (b[ny * N + nx] !== EMPTY) {
+            near++;
+            if (Math.abs(dx) + Math.abs(dy) === 1) adj++;
+          }
+        }
+        if (stonesOnBoard === 0) v += (edge === 2 || edge === 3) ? 4 : 0;
+        else if (opening) v += near === 0 ? 2.2 : -near * 0.35;
+        else v += near === 0 ? -6 : Math.min(near, 5) * 0.55;
+        if (adj === 0 && !opening && res.captured.length === 0) v -= 2;
+        return v;
+      }
+
+      function pickAiMove() {
+        var moves = legalMoves(board, WHITE, koPoint);
+        if (!moves.length) return -1;
+        // don't fill own eyes unless it's literally the only move
+        var sensible = moves.filter(function (m) { return !isOwnEye(board, m, WHITE); });
+        if (sensible.length) moves = sensible;
+
+        var scored = moves.map(function (m) { return { m: m, v: moveValue(board, m, WHITE, koPoint) }; });
+        scored.sort(function (a, b) { return b.v - a.v; });
+
+        if (difficulty === "easy") {
+          // kid mode: mostly wanders near the stones, often misses the good move
+          var r = Math.random();
+          if (r < 0.42) {
+            var nearMoves = moves.filter(function (m) {
+              return neighbors(m).some(function (n) { return board[n] !== EMPTY; });
+            });
+            var pool = nearMoves.length ? nearMoves : moves;
+            return pool[(Math.random() * pool.length) | 0];
+          }
+          var topK = scored.slice(0, Math.min(14, scored.length));
+          return topK[(Math.random() * topK.length) | 0].m;
+        }
+
+        if (difficulty === "normal") {
+          var poolN = scored.slice(0, Math.min(5, scored.length));
+          var weights = poolN.map(function (s) { return Math.exp(Math.max(-6, (s.v - poolN[0].v) / 4)); });
+          return weightedPick(poolN, weights).m;
+        }
+
+        // hard: check the opponent's best reply for the top candidates
+        var cands = scored.slice(0, Math.min(12, scored.length));
+        var best = null, bestV = -Infinity;
+        cands.forEach(function (c) {
+          var res = tryMove(board, c.m, WHITE, koPoint);
+          var replyBest = 0;
+          var replies = legalMoves(res.board, BLACK, res.ko);
+          for (var i = 0; i < replies.length; i++) {
+            var rv = moveValue(res.board, replies[i], BLACK, res.ko);
+            if (rv > replyBest) replyBest = rv;
+          }
+          var total = c.v - replyBest * 0.72 + Math.random() * 0.6;
+          if (total > bestV) { bestV = total; best = c; }
+        });
+        return best.m;
+      }
+      function weightedPick(items, weights) {
+        var sum = weights.reduce(function (a, b) { return a + b; }, 0), r = Math.random() * sum;
+        for (var i = 0; i < items.length; i++) { r -= weights[i]; if (r <= 0) return items[i]; }
+        return items[items.length - 1];
+      }
+      function aiShouldPass() {
+        var empties = board.filter(function (c) { return c === EMPTY; }).length;
+        if (empties === 0) return true;
+        var moves = legalMoves(board, WHITE, koPoint).filter(function (m) { return !isOwnEye(board, m, WHITE); });
+        if (!moves.length) return true;
+        var stones = N * N - empties;
+        if (stones < N * N * 0.45) return false;
+        var best = -Infinity;
+        moves.forEach(function (m) { best = Math.max(best, moveValue(board, m, WHITE, koPoint)); });
+        var threshold = difficulty === "easy" ? -14 : -4;
+        return best < threshold;
+      }
+
+      /* ---------- game flow ---------- */
+      function snapshot() {
+        return {
+          board: board.slice(), turn: turn, ko: koPoint, last: lastMove,
+          capB: captured[1], capW: captured[2], passes: passes, moveNo: moveNo
+        };
+      }
+      function applyMove(idx, color) {
+        var res = tryMove(board, idx, color, koPoint);
+        if (!res) return false;
+        moveHistory.push(snapshot());
+        board = res.board;
+        captured[color] += res.captured.length;
+        koPoint = res.ko;
+        lastMove = idx;
+        passes = 0;
+        moveNo++;
+        turn = 3 - color;
+        document.getElementById("estimate").textContent = "";
+        playTok(res.captured.length > 0);
+        return res.captured.length;
+      }
+      function applyPass(color) {
+        moveHistory.push(snapshot());
+        passes++;
+        koPoint = -1;
+        lastMove = -1;
+        moveNo++;
+        turn = 3 - color;
+        document.getElementById("estimate").textContent = "";
+      }
+      function playerMove(idx) {
+        if (gameOver || aiBusy || turn !== BLACK) return;
+        if (board[idx] !== EMPTY) { flashSub("거긴 이미 돌이 있어."); return; }
+        if (idx === koPoint) { flashSub("패(劫)라서 바로 되따낼 수 없어. 다른 데 한 수 두고 와."); return; }
+        var got = applyMove(idx, BLACK);
+        if (got === false) { flashSub("거기 두면 네 돌이 바로 잡혀서 못 둬."); return; }
+        render();
+        setStatus(got > 0 ? "오, " + got + "개 잡았네!" : "뮬슨이 생각 중", got > 0 ? "좋은 수였어. 이제 백 차례." : "잠깐만 기다려줘.", true);
+        aiTurn();
+      }
+      function aiTurn() {
+        if (gameOver) return;
+        aiBusy = true;
+        updateButtons();
+        setTimeout(function () {
+          aiBusy = false;
+          if (gameOver) { render(); return; }
+          if (aiShouldPass()) {
+            applyPass(WHITE);
+            render();
+            if (passes >= 2) return finishByScore();
+            setStatus("뮬슨이 패스했어", "둘 만한 데가 없나 봐. 너도 패스하면 계가해서 승부를 가려.", false);
+            updateButtons();
+            return;
+          }
+          var idx = pickAiMove();
+          if (idx < 0) {
+            applyPass(WHITE);
+            render();
+            if (passes >= 2) return finishByScore();
+            setStatus("뮬슨이 패스했어", "너도 패스하면 계가해.", false);
+            updateButtons();
+            return;
+          }
+          var got = applyMove(idx, WHITE);
+          render();
+          if (got > 0) setStatus("뮬슨이 " + got + "개 잡았어", "아이고. 그래도 아직 몰라, 네 차례야.", false);
+          else setStatus("네 차례야", moveNo < 3 ? "상대 돌을 둘러싸면 잡을 수 있어." : "어디에 둘래?", false);
+          updateButtons();
+        }, 420 + Math.random() * 380);
+      }
+      function finishByScore() {
+        gameOver = true;
+        var s = scoreBoard(board);
+        territory = s.territory;
+        render();
+        var diff = Math.abs(s.black - s.white).toFixed(1);
+        var blackWins = s.black > s.white;
+        showResult(blackWins,
+          "계가 결과 — 흑 " + s.black + "집, 백 " + s.white.toFixed(1) + "집 (덤 6.5 포함). " +
+          (blackWins ? "네가 " + diff + "집 차이로 이겼어. 잘 뒀네 👽" : "뮬슨이 " + diff + "집 차이로 이겼어. 한 판 더?"));
+        setStatus(blackWins ? "네 승리!" : "뮬슨 승리", "판 위에 표시된 네모가 각자 집이야.", false);
+        updateButtons();
+      }
+      function showResult(blackWins, text) {
+        document.getElementById("resultStone").className = "big-stone " + (blackWins ? "black" : "white");
+        document.getElementById("resultTitle").textContent = blackWins ? "이겼어! 🎉" : "졌어…";
+        document.getElementById("resultText").textContent = text;
+        document.getElementById("overlay").classList.add("show");
+      }
+      function newGame() {
+        board = new Array(N * N).fill(EMPTY);
+        turn = BLACK; koPoint = -1; lastMove = -1;
+        captured = { 1: 0, 2: 0 };
+        passes = 0; moveNo = 0; gameOver = false; aiBusy = false;
+        moveHistory = []; territory = null; hoverIdx = -1;
+        document.getElementById("overlay").classList.remove("show");
+        document.getElementById("estimate").textContent = "";
+        setStatus("네 차례야, 흑돌부터 둬", "교차점을 눌러 돌을 놓으면 돼. 상대 돌을 빈틈없이 둘러싸면 잡을 수 있어.", false);
+        render();
+        updateButtons();
+      }
+
+      /* ---------- rendering ---------- */
+      function starPoints() {
+        if (N === 9) return [2, 6];
+        if (N === 13) return [3, 6, 9];
+        return [3, 9, 15];
+      }
+      function render() {
+        var cell = 100 / N;
+        var pos = function (i) { return (i + 0.5) * cell; };
+        var svg = '<svg viewBox="0 0 100 100" preserveAspectRatio="none">';
+        for (var i = 0; i < N; i++) {
+          var p = pos(i).toFixed(3), a = pos(0).toFixed(3), b = pos(N - 1).toFixed(3);
+          svg += '<line x1="' + a + '" y1="' + p + '" x2="' + b + '" y2="' + p + '" stroke="rgba(74,44,12,.85)" stroke-width="' + (i === 0 || i === N - 1 ? 0.32 : 0.18) + '"/>';
+          svg += '<line x1="' + p + '" y1="' + a + '" x2="' + p + '" y2="' + b + '" stroke="rgba(74,44,12,.85)" stroke-width="' + (i === 0 || i === N - 1 ? 0.32 : 0.18) + '"/>';
+        }
+        var stars = starPoints();
+        stars.forEach(function (sy) { stars.forEach(function (sx) {
+          if (N === 13 && sx === 6 && sy !== 6) return;
+          if (N === 13 && sy === 6 && sx !== 6) return;
+          svg += '<circle cx="' + pos(sx) + '" cy="' + pos(sy) + '" r="' + (cell * 0.09) + '" fill="rgba(74,44,12,.9)"/>';
+        }); });
+        if (N === 9) {
+          svg += '<circle cx="' + pos(4) + '" cy="' + pos(4) + '" r="' + (cell * 0.09) + '" fill="rgba(74,44,12,.9)"/>';
+        }
+        svg += "</svg>";
+
+        var html = svg;
+        var letters = "ABCDEFGHJKLMNOPQRST";
+        for (var c = 0; c < N; c++) {
+          html += '<span class="coord" style="left:' + pos(c) + '%;top:' + (cell * 0.24) + '%">' + letters[c] + "</span>";
+          html += '<span class="coord" style="left:' + (cell * 0.24) + '%;top:' + pos(c) + '%">' + (N - c) + "</span>";
+        }
+        if (territory) {
+          for (var t = 0; t < N * N; t++) {
+            if (territory[t] && board[t] === EMPTY) {
+              html += '<span class="terr-wrap" style="left:' + pos(t % N) + '%;top:' + pos((t / N) | 0) +
+                '%;width:' + cell + '%;height:' + cell + '%"><span class="terr ' +
+                (territory[t] === BLACK ? "black" : "white") + '" style="left:50%;top:50%"></span></span>';
+            }
+          }
+        }
+        for (var s = 0; s < N * N; s++) {
+          if (board[s] === EMPTY) continue;
+          html += '<span class="stone ' + (board[s] === BLACK ? "black" : "white") +
+            (s === lastMove ? " last" + (animatedFor !== lastMove ? " fresh" : "") : "") + '" style="left:' + pos(s % N) + '%;top:' + pos((s / N) | 0) +
+            '%;width:' + (cell * 0.94) + '%;height:' + (cell * 0.94) + '%"></span>';
+        }
+        if (hoverIdx >= 0 && board[hoverIdx] === EMPTY && !gameOver && !aiBusy && turn === BLACK) {
+          html += '<span class="stone black ghost" style="left:' + pos(hoverIdx % N) + '%;top:' + pos((hoverIdx / N) | 0) +
+            '%;width:' + (cell * 0.94) + '%;height:' + (cell * 0.94) + '%"></span>';
+        }
+        boardEl.innerHTML = html;
+        animatedFor = lastMove;
+        document.getElementById("capBlack").textContent = captured[1];
+        document.getElementById("capWhite").textContent = captured[2];
+        dotEl.className = "turn-dot " + (turn === BLACK ? "black" : "white");
+      }
+      function setStatus(title, sub, thinking) {
+        titleEl.innerHTML = "";
+        titleEl.appendChild(document.createTextNode(title));
+        if (thinking) {
+          var t = document.createElement("span");
+          t.className = "thinking";
+          t.innerHTML = "<i></i><i></i><i></i>";
+          titleEl.appendChild(t);
+        }
+        subEl.textContent = sub;
+      }
+      var flashTimer = null;
+      function flashSub(msg) {
+        var prev = subEl.textContent;
+        subEl.textContent = msg;
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(function () { if (!gameOver) subEl.textContent = prev; }, 2200);
+      }
+      function updateButtons() {
+        var lock = gameOver || aiBusy;
+        document.getElementById("passBtn").disabled = lock;
+        document.getElementById("resignBtn").disabled = lock;
+        document.getElementById("undoBtn").disabled = aiBusy || moveHistory.length === 0;
+      }
+
+      /* ---------- sound: stone click ---------- */
+      var audioCtx = null;
+      function playTok(capturedAny) {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var t = audioCtx.currentTime;
+          var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(capturedAny ? 1180 : 920, t);
+          osc.frequency.exponentialRampToValueAtTime(340, t + 0.07);
+          gain.gain.setValueAtTime(0.22, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(t); osc.stop(t + 0.1);
+        } catch (e) { /* no sound, no problem */ }
+      }
+
+      /* ---------- input ---------- */
+      function eventIdx(e) {
+        var r = boardEl.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        var col = Math.round(x * N - 0.5), row = Math.round(y * N - 0.5);
+        if (col < 0 || row < 0 || col >= N || row >= N) return -1;
+        return row * N + col;
+      }
+      boardEl.addEventListener("pointerdown", function (e) {
+        var idx = eventIdx(e);
+        if (idx >= 0) playerMove(idx);
+      });
+      boardEl.addEventListener("pointermove", function (e) {
+        if (e.pointerType !== "mouse") return;
+        var idx = eventIdx(e);
+        if (idx !== hoverIdx) { hoverIdx = idx; render(); }
+      });
+      boardEl.addEventListener("pointerleave", function () { hoverIdx = -1; render(); });
+
+      document.getElementById("passBtn").addEventListener("click", function () {
+        if (gameOver || aiBusy || turn !== BLACK) return;
+        applyPass(BLACK);
+        render();
+        if (passes >= 2) return finishByScore();
+        setStatus("패스했어", "뮬슨 차례야.", true);
+        aiTurn();
+      });
+      document.getElementById("undoBtn").addEventListener("click", function () {
+        if (aiBusy || !moveHistory.length) return;
+        // undo a full round (AI + player) when possible
+        var steps = Math.min(2, moveHistory.length);
+        var snap = null;
+        for (var i = 0; i < steps; i++) snap = moveHistory.pop();
+        board = snap.board; turn = snap.turn; koPoint = snap.ko; lastMove = snap.last;
+        captured = { 1: snap.capB, 2: snap.capW };
+        passes = snap.passes; moveNo = snap.moveNo;
+        gameOver = false; territory = null;
+        document.getElementById("overlay").classList.remove("show");
+        setStatus("무렀어", "다시 둬봐. 이번엔 더 좋은 수로.", false);
+        render(); updateButtons();
+      });
+      document.getElementById("resignBtn").addEventListener("click", function () {
+        if (gameOver || aiBusy) return;
+        gameOver = true;
+        render(); updateButtons();
+        setStatus("기권했어", "뮬슨 승리. 새 대국으로 다시 붙자.", false);
+        showResult(false, "기권으로 뮬슨이 이겼어. 다음 판엔 이겨보자 👽");
+      });
+      document.getElementById("scoreBtn").addEventListener("click", function () {
+        var el = document.getElementById("estimate");
+        if (moveNo < 8) {
+          el.textContent = "아직 초반이라 형세는 몰라. 돌이 좀 쌓이면 다시 눌러봐.";
+          return;
+        }
+        var s = scoreBoard(board);
+        var diff = Math.abs(s.black - s.white).toFixed(1);
+        el.innerHTML = "지금 형세: 흑 <b>" + s.black + "집</b> · 백 <b>" + s.white.toFixed(1) + "집</b> — " +
+          (s.black > s.white ? "네가 " + diff + "집 앞서는 중" : "뮬슨이 " + diff + "집 앞서는 중") +
+          " (아직 안 굳은 집은 대충 계산했어)";
+      });
+      document.getElementById("newBtn").addEventListener("click", newGame);
+      document.getElementById("againBtn").addEventListener("click", newGame);
+      document.getElementById("closeBtn").addEventListener("click", function () {
+        document.getElementById("overlay").classList.remove("show");
+      });
+
+      function segWire(id, attr, fn) {
+        var seg = document.getElementById(id);
+        seg.addEventListener("click", function (e) {
+          var btn = e.target.closest("button");
+          if (!btn || btn.classList.contains("on")) return;
+          seg.querySelectorAll("button").forEach(function (b) { b.classList.remove("on"); });
+          btn.classList.add("on");
+          fn(btn.getAttribute(attr));
+        });
+      }
+      segWire("diffSeg", "data-diff", function (v) {
+        difficulty = v;
+        var label = { easy: "쉬움 (초딩 모드)", normal: "보통", hard: "어려움" }[v];
+        flashSub("난이도를 " + label + "으로 바꿨어. 다음 수부터 적용돼.");
+      });
+      segWire("sizeSeg", "data-size", function (v) {
+        N = Number(v);
+        newGame();
+      });
+
+      newGame();
+    </script>
+  </body>
+</html>
