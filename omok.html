@@ -117,7 +117,55 @@ header{pointer-events:none}header button{pointer-events:auto}
 <section id=ctrl><div class=row id=msg><b id=status></b><div class=grow></div><span id=count></span></div><div id=log></div><div id=actions></div></section>
 </main>
 <dialog id=popup></dialog><div id=toast hidden></div>
-<script>
+<script>(()=>{
+'use strict';
+const id=location.pathname.split('/').pop().split('.')[0],key='miso.club.1';
+const missions={
+ sky1945:['적기 격추','대',5,50,300],turbo:['터보 주행','m',500,5000,30000],
+ hidden:['틀린 곳 발견','곳',3,30,150],nightshift:['야간 주행','m',500,5000,30000],
+ salon:['부탁 달성 후 완성한 손님','명',1,2,3], 'dead-air':['일반 좀비 처치','마리',5,50,300],
+ tetris:['줄 없애기','줄',1,15,100],omok:['오목 돌 놓기','수',5,50,250],
+ pool:['파울 없이 공 넣기','개',1,10,60],go:['바둑 돌 놓기','수',10,100,500],
+ dalgona:['달고나 성공','번',1,5,20],abyss:['먹이 사냥','마리',10,100,600]
+};
+const titles=['초보','단골','고수','오락실 제왕','레전드킴'],cuts=[0,3,10,21,36],prizes=[10,25,50];
+const shop=[
+ ['abyss','라군 블루','#36dbff',20],['abyss','벚꽃 지느러미','#ff7aa7',65],
+ ['turbo','빙하 민트','#66e8ef',35],['turbo','선셋 오렌지','#ff6922',75],
+ ['sky1945','자수정 편대','#b587ff',45],['sky1945','태양의 날개','#ffbc44',90]
+];
+function date(){let d=new Date;return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function read(){let a;try{a=JSON.parse(localStorage.getItem(key))}catch{}return a||{coins:0,steps:{},owned:[],wear:{},guests:[],log:[],day:0}}
+let data=read(),lastToast;
+function tip(t){
+ if(!document.body)return;
+ document.getElementById('mcPop')?.remove();clearTimeout(lastToast);
+ const e=document.createElement('div');e.id='mcPop';e.textContent=t;
+ e.style.cssText='position:fixed;top:12%;left:50%;transform:translateX(-50%);background:#0b1328f5;color:#ffdb77;border:1px solid #ffcb5966;border-radius:30px;padding:9px 14px;font:bold 14px system-ui;pointer-events:none;white-space:nowrap;box-shadow:0 6px 30px #0006;z-index:2147483647';
+ (document.fullscreenElement||document.body).append(e);lastToast=setTimeout(()=>e.remove(),1800)
+}
+function commit(a,delta,label){
+ if(delta){a.coins+=delta;a.log.unshift([date(),label,delta]);a.log.length=Math.min(a.log.length,35)}
+ try{localStorage.setItem(key,JSON.stringify(a));data=a;return true}catch{tip('저장 공간을 확인해 줘');return false}
+}
+function medals(a){return Object.entries(missions).reduce((n,[k,m])=>n+m.slice(2).filter(v=>a.steps[k]>=v).length,0)}
+function earn(n=1,guest){
+ let m=missions[id];if(!m||!Number.isSafeInteger(n)||n<=0)return;
+ let a=read();if(id==='salon'){if(a.guests.includes(guest))return;a.guests.push(guest)}
+ let old=a.steps[id]||0,v=old+n;a.steps[id]=v;
+ let amount=2*(Math.floor(v/m[2])-Math.floor(old/m[2])),bonus=0;
+ m.slice(2).forEach((goal,j)=>{if(old<goal&&v>=goal)bonus+=prizes[j]});
+ if(commit(a,amount+bonus,m[0]+(bonus?' · 도전 달성':''))&&(bonus||amount&&old<m[2]*2))tip((bonus?'★ 도전 달성':'플레이 보상')+'   +'+(amount+bonus)+' 코인')
+}
+let cache=new WeakMap(),skin=shop[data.wear[id]]?.[2];
+function plane(img){
+ if(!skin)return img;if(cache.has(img))return cache.get(img);
+ let c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+ let g=c.getContext('2d');g.drawImage(img,0,0);g.globalCompositeOperation='source-atop';g.fillStyle=skin+'85';g.fillRect(0,0,c.width,c.height);
+ g.fillStyle='#fff8';g.fillRect(c.width*.47,0,c.width*.06,c.height);cache.set(img,c);return c
+}
+window.MisoClub={earn,skin,plane};
+})();</script><script>
 (()=>{'use strict';
 const kind='five',go=kind==='go',pool=kind==='pool',title='오목'
 const $=s=>document.getElementById(s),paths={
@@ -582,7 +630,7 @@ function move(i){
  if(i===-1)res={board:M.b.slice(),captured:[],ko:-1}
  else if(go){res=tryMove(M.b,i,c,M.ko);if(!res){selected=-1;update();toast(i===M.ko?'패는 한 수 뒤에 되따낼 수 있어요':'활로가 없는 자리예요');return}}
  else{res={board:M.b.slice(),captured:[],ko:-1};res.board[i]=c}
- let caps=M.c.slice();caps[c]+=res.captured.length
+ if(i>=0&&human())MisoClub.earn();let caps=M.c.slice();caps[c]+=res.captured.length
  M={b:res.board,t:3-c,c:caps,last:i,ko:res.ko,p:i===-1?M.p+1:0};track.push(M)
  resetView()
  if(i>=0){impact(c===1?835:1120,.4);sound(go?328:480,.17,.12,0,4)
