@@ -37,6 +37,12 @@ em{color:#72fff0;font-style:normal}
 #buttons{margin-bottom:9px}
 @media(min-width:560px){.box:has(#levels){width:min(92%,650px)}#levels{grid-template-columns:repeat(5,1fr)}#levels button:last-child{grid-column:auto}}
 @media(max-height:360px){.box:has(#levels){padding:4px 9px}#levels{margin:3px;gap:5px}#levels button{padding:2px}#levels img{height:10vh}#levels+#buttons{margin:4px}}
+#ui .difficulty #buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,3vw,16px);margin:16px auto 22px;max-width:352px}
+.difficulty .levelChoice{position:relative;touch-action:manipulation;height:clamp(52px,8vh,66px);padding:0;border-radius:18px;font-size:clamp(19px,4vmin,23px);color:#321453;border:2px solid #c5faff;background:linear-gradient(#e6ffff,#74e7ff 68%,#4fcfff);box-shadow:0 6px #1376aa,0 10px 12px #10033766;transition:transform 75ms,box-shadow 75ms,opacity 120ms}
+.difficulty .levelChoice:active,.difficulty .levelChoice[aria-pressed=true]{transform:translateY(5px) scale(.97);box-shadow:0 1px #d77019,inset 0 3px 5px #d7762255,0 0 20px #ffde5a85;background:linear-gradient(#fff49c,#ffbc30);border-color:#fffbc4}
+.difficulty .picked .levelChoice[aria-pressed=false]{opacity:.62}
+.difficulty .picked{pointer-events:none}.difficulty .picked button{pointer-events:none}
+@media(max-height:360px){#ui .difficulty #buttons{margin:8px auto 14px}.difficulty h2{margin:0}.difficulty p{margin:5px 0}}
 </style>
 <canvas id="screen"></canvas><div id="ui"></div><button id="sound" aria-label="소리"></button>
 <script>(()=>{
@@ -99,8 +105,22 @@ if(!save.ten){if(save.best[5]){save.best[9]=save.best[5];save.best[5]=0}save.ten
 save.normal??=[];
 function scores(){return easy?save.normal:save.best}
 function choose(next){
- set('difficulty');menu('난이도 선택','<p>보통은 적이 더 느리고 체력이 낮아.<br>어려움은 기존 전투와 같은 난이도야.</p>',button('보통',()=>{easy=true;next()},'big'),button('어려움',()=>{easy=false;next()}));
- ui.querySelector('.box').append(button('돌아가기',home))
+ set('difficulty');
+ let locked=false;
+ function option(label,normal){
+  const el=button(label,()=>{
+   if(locked)return;
+   locked=true;easy=normal;
+   el.setAttribute('aria-pressed','true');
+   el.parentNode.classList.add('picked');
+   setTimeout(()=>{if(mode==='difficulty'&&el.isConnected)next()},340)
+  },'levelChoice');
+  el.setAttribute('aria-pressed','false');
+  return el
+ }
+ menu('난이도 선택','<p>보통은 적이 더 느리고 체력이 낮아.<br>어려움은 기존 전투와 같은 난이도야.</p>',option('보통',true),option('어려움',false));
+ const box=ui.querySelector('.box');box.classList.add('difficulty');
+ box.append(button('돌아가기',home))
 }
 function store(){try{localStorage.setItem('bubble.v1',JSON.stringify(save))}catch{}}
 function resize(){W=innerWidth;H=innerHeight;L=Math.min(W,H);dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(2400000/(W*H)));c.width=W*dpr;c.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);aim={x:W/2,y:H*.5};release()}
@@ -122,7 +142,7 @@ function home(){
  set('home','<div class="hero center"><div class="brand">MISO ARCADE</div><h1>BUBBLE<br><i>PANIC</i></h1><div class="sub">충치균 대소동</div><div class="menu"><div class="row" id="start"></div><div class="row" id="more"></div></div></div>');
  $('start').append(button('▶ 전투 시작',()=>choose(()=>story(0)),'big'));$('more').append(button('구역 선택',()=>choose(map)),button('게임 방법',help))
 }
-function help(){set('help');menu('구강 수호대 훈련소','<p>괴물의 <em>오른쪽 아래</em>를 꾹 누르고 끌어 봐. 손가락 왼쪽 위 조준점으로 연속 발사! 마우스는 직접 조준해. 가까이 오기 전에 씻어 내자. 초록 독침은 쏴서 막고 애벌레는 몸통을 노려 봐.</p><p>물총은 연사, 거품총은 넓게, 물대포는 강하게! 물총과 거품총은 무제한! 물대포는 총 7초 동안 뿜고 3초 쉬어. <em>물풍선</em> 버튼을 한 번 누르면 연사 중에도 중앙 바닥으로 바로 던져. 가운데로 몰려올 때 써 봐!</p><p>보스의 <em>금빛 표적</em>을 맞히면 피해가 두 배!<br>키보드　1·2·3 무기 전환　스페이스 물풍선</p>',button('돌아가기',home,'big'))}
+function help(){set('help');menu('구강 수호대 훈련소','<p>화면을 꾹 누르고 끌어서 <em>조준점</em>을 괴물에 맞춰 봐. 손가락 왼쪽 위로 물총이 연속 발사돼! 마우스는 직접 조준해. 가까이 오기 전에 씻어 내자. 초록 독침은 쏴서 막고 애벌레는 몸통을 노려 봐.</p><p>물총은 연사, 거품총은 넓게, 물대포는 강하게! 물총과 거품총은 무제한! 물대포는 총 7초 동안 뿜고 3초 쉬어. <em>물풍선</em> 버튼을 한 번 누르면 연사 중에도 중앙 바닥으로 바로 던져. 가운데로 몰려올 때 써 봐!</p><p>보스의 <em>금빛 표적</em>을 맞히면 피해가 두 배!<br>키보드　1·2·3 무기 전환　스페이스 물풍선</p>',button('돌아가기',home,'big'))}
 function map(){set('map');menu('양치 원정대 · '+(easy?'보통':'어려움'),'<div class="grid" id="levels"></div>',button('처음으로',home));bossNames.forEach((v,i)=>{let b=button('<img src="'+assets[bossKey(i)]+'">'+(i+1)+' · '+(i>save.open?'잠김':names[i])+(scores()[i]?'<br>★ '+scores()[i]:''),()=>start(i));b.disabled=i>save.open;$('levels').append(b)})}
 let frameNo=0;
 const lines=[['밤 9시 30분','초콜릿… 딱 한 조각만 더!'],['“양치하고 자야지~”','시러어어어어!!! 안 닦을 거야!'],['결국 한참을 울다가…','양치도 잊은 채 잠들고 말았다.'],['그런데, 바로 그때…','어라? 오늘은 양치를 안 했다!'],['충치 대마왕','전군! 사탕 들고 돌겨어어억!!!'],['구강 수호대','물총 장전! 치아 왕국을 지켜라!']];
@@ -130,7 +150,7 @@ function story(n){if(n===6)return start(0);frameNo=n;set('story','<div class="ca
 function start(i){
  index=i;rank=Math.min(4,i);set('play');fx=[];stageTime=0;
  g={flow:false,fuel:capacity,wait:0,pulse:0,hp:6,weapon:0,cd:0,kick:0,fire:0,flash:0,inv:0,score:0,combo:0,ttl:0,frags:i>=3?3:2,fragCD:0,serial:0,ball:null,foes:[],shots:[],kills:0,next:.55,goal:21+rank*4,boss:null,shown:false,gate:0,warning:0};
- hud();note(i?'조준점을 괴물에 맞춰 봐!':'괴물 오른쪽 아래를 꾹 눌러 봐!',2.2)
+ hud();note('괴물을 향해 물총을 쏴!',2.2)
 }
 function hud(){
  ui.innerHTML='<div id="hud"><div class="pill"><div id="hp"></div><span id="pts"></span></div><div class="pill" id="goal"><div><span id="zone"></span> <span id="left"></span></div><i id="progress"></i></div></div><div id="msg"></div><div id="weapons"></div><div id="pressure" hidden><span id="seconds"></span></div>';
