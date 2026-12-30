@@ -75,7 +75,7 @@ footer{margin-top:50px;padding:24px 0 35px;border-top:1px solid #202535;font-siz
 <h1></h1><p></p>
 <div class="actions"><a class="play"><svg viewBox="0 0 24 24"><path d="M5 3v18l15-9z"/></svg>바로 플레이</a><button id="like" class="round"></button></div>
 </div>
-<div id="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="controls"><span id="count"></span><button id="prev" class="round" aria-label="이전 추천"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><button id="pause" class="round"></button><button id="next" class="round" aria-label="다음 추천"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div>
 </section>
 <div class="row"><div class="label"><h2>전체 게임</h2><span id="total">12</span></div><div id="tags" aria-label="장르"></div></div>
@@ -114,7 +114,7 @@ footer{margin-top:50px;padding:24px 0 35px;border-top:1px solid #202535;font-siz
 <a href="dalgona.html"><img src="covers/dalgona.png" alt="" loading="lazy"><h3>달고나 뽑기</h3><small>깨지지 않게 바늘로 콕콕</small></a>
 </article>
 <article data-tag="모험">
-<a href="hourglass.html"><img src="covers/hourglass.webp" alt="" loading="lazy"><h3>모래시계의 그림자</h3><small>던전 탈출 어드벤처</small></a>
+<a href="abyss.html"><img src="abyss.webp" style="object-position:85% center" alt="" loading="lazy"><h3>심해 사냥꾼</h3><small>심해 생존 모험 · 12단계</small></a>
 </article>
 
 </section>
@@ -141,6 +141,7 @@ games.forEach(g=>{
  g.el.querySelector('a').onclick=()=>record(g)
 })
 const picks=[
+ [games.find(g=>g.key==='abyss.html'),'심해 <em>사냥꾼</em>','빛을 켜면 먹이와 포식자가 모여든다.','50%'],
  [games[3],'NIGHT<em>SHIFT</em>','밤거리를 빛낼 나만의 차를 튜닝해 봐.','68%'],
  [games[2],'Hidden <em>Hidden</em>','50개의 그림에서 차이를 찾아 보물 창고를 열어 봐.','67%'],
  [games[0],'SKY STRIKE <em>1945</em>','적의 포화를 뚫고 하늘을 지켜라.','55%']
@@ -155,11 +156,11 @@ function schedule(){
 function slide(d){
  idx=(idx+d+picks.length)%picks.length
  const [g,name,copy,pos]=picks[idx]
- $('#art').src=g.img;$('#art').style.objectPosition='center '+pos
+ $('#art').src=g.img;$('#art').style.objectPosition=(g.key==='abyss.html'?'80% ':'center ')+pos
  if(d&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#art').animate([{opacity:.55,transform:'scale(1.04)'},{opacity:1,transform:'scale(1)'}],{duration:420,easing:'ease-out'})
  $('h1').innerHTML=name;$('.copy p').textContent=copy;$('#category').textContent=g.tag
  $('.play').href=g.el.querySelector('a').href;$('.play').onclick=()=>record(g)
- $('#count').textContent='0'+(idx+1)+' / 03'
+ $('#count').textContent='0'+(idx+1)+' / 04'
  all('#dots i').forEach((e,i)=>e.classList.toggle('active',i===idx))
  mark($('#like'),g);schedule()
 }
@@ -185,7 +186,7 @@ function paint(){
  all('#tags button').forEach(b=>{b.classList.toggle('on',b.textContent===tag);b.setAttribute('aria-pressed',b.textContent===tag)})
  $('h2').textContent=q?'검색 결과':['전체 게임','최근 플레이','찜한 게임'][mode]
  const source=mode?(mode===1?recent:liked).map(k=>games.find(g=>g.key===k)):games
- const visible=source.filter(g=>(tag==='전체'||g.tag===tag)&&norm(g.el.textContent+g.tag+({'NIGHTSHIFT':'나이트시프트','Hidden Hidden':'히든히든','DEAD AIR':'데드에어'}[g.title]||'')).includes(q))
+ const visible=source.filter(g=>(tag==='전체'||g.tag===tag)&&norm(g.el.textContent+g.tag+({'심해 사냥꾼':'ABYSS 어비스 물고기','NIGHTSHIFT':'나이트시프트','Hidden Hidden':'히든히든','DEAD AIR':'데드에어'}[g.title]||'')).includes(q))
  grid.replaceChildren(...visible.map(g=>{mark(g.btn,g);return g.el}))
  $('#total').textContent=visible.length;$('#empty').hidden=visible.length>0
  $('#empty p').textContent=q||tag!=='전체'?'일치하는 게임이 없어.':mode===1?'게임을 시작하면 여기에 모여.':'마음에 드는 게임에 하트를 눌러 봐.'
