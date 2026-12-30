@@ -188,7 +188,7 @@ const levels=[
 ];
 
 'use strict';
-const $=id=>document.getElementById(id), game=$('game'), view=$('view'), key='hidden.hidden.anchors.v1';
+const $=id=>document.getElementById(id), game=$('game'), view=$('view'), key='hidden.hidden.preview50';
 const icons={
 sound:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 5q7 7 0 14"/>',
 mute:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/>',
@@ -243,7 +243,7 @@ function home(){
  if(!s.started)actions(btn('모험 시작 '+icon('next'),story,'primary','start'));
  else if(s.phase==='end')actions(btn('다시 모험하기',restart,'primary','start'),btn('보물방',ending));
  else actions(btn('이어하기 · '+Math.min(s.n+1,levels.length)+'단계',resume,'primary','start'),btn('처음부터',()=>panel('처음부터 할까?','저장된 모험 기록이 사라져요.',[['취소',home],['새로 시작',restart]])));
- if(!ready){$('start').disabled=true;$('start').textContent='준비 중…'}
+ if(ready&&!s.started)actions(btn('31단계부터',()=>{s=fresh();s.n=30;s.started=true;save();play()})); if(!ready){$('start').disabled=true;$('start').textContent='준비 중…'}
 }
 function restart(){let plus=s.reward||0;s=fresh();s.hints+=plus;save();story()}
 function story(){
