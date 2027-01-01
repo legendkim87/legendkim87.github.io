@@ -302,7 +302,7 @@ function spawn(key,side){
  key=kind==='worm'?'v'+index:kind==='sting'?'m1':key||(Math.random()<.68?'v'+index:'m'+Math.floor(rnd(0,3)));
  let entry=kind==='worm'?(n%12===4?-1:1):[0,0,1,2,-1,0,-1,1,2][n%9];
  let e={key,lane,entry,kind,d:0,hp:(kind==='worm'?8:kind==='sting'?5:key==='m0'?3:4)+Math.floor(rank/3),speed:rnd(.125,.16)*(1+rank*.066)*(kind==='worm'?.84:kind==='sting'?.76:key==='m0'?1.33:1),seed:rnd(0,7),spit:.29,body:[]};
- if(easy){e.hp=Math.ceil(e.hp*.68);e.speed*=.78}
+ if(easy){e.hp=Math.ceil(e.hp*.68);e.speed*=.78}else e.hp=e.hp*4/5
  if(index>=5)e.look=(n%2?'C':'G')+index;
  g.foes.push(e);place(e)
 }
@@ -430,10 +430,12 @@ function reign(){
 function ambush(b){
  const side=(b.turn=(b.turn||0)+1)%2?1:-1;
  const type=index-5;
+ // Gas launches from the flank farthest from the current weak spot.
+ const flank=b.wx<W*.5?1:-1;
  const cues=['철퇴를 두 번 맞혀!','포물선을 그리는 침을 쏴!','독가스 속 초록 핵을 두 번 쏴!','빛나는 마법진을 먼저 쏴!','양쪽 드릴을 쏴서 막아!'];
  note(cues[type],1.15);
  for(let j=0;j<[1,2,1,2,2][type];j++){
-  const s={special:true,type,j,side:j?-side:side,from:b.x/W,top:b.y/H,d:j?[0,-.28,0,-.19,0][type]:0,speed:.5,hits:[2,1,2,1,1][type],r:0};
+  const s={special:true,type,j,side:type===2?flank:(j?-side:side),from:j?.12:.88,top:.26,d:j?[0,-.28,0,-.19,0][type]:0,speed:.5,hits:[2,1,2,1,1][type],r:0};
   positionAttack(s,b);g.shots.push(s)
  }
 }
@@ -446,9 +448,17 @@ function positionAttack(s,b){
   x=b.x/W+sin(ang)*.29;y=b.y/H+(.11+.17*d)*cos(ang);
   r=.084+.026*d;break
  }
- case 1:x+=(.5+q*.27-x)*d;y+=(.73-y)*d-.22*arc;break;
- case 2:x+=q*.19*sin(2*PI*d)*arc;y+=(.7-y)*d;r=.078+.043*d;break;
- case 3:x=.5+q*.26*(1-1.6*Math.max(0,(d-.45)/.55));y=.32+.4*Math.pow(Math.max(0,(d-.45)/.55),1.35);r=.074+.014*d;break;
+ case 1:x=.5+q*(.37-.19*d);y=.35+.43*d-.18*arc;break;
+ case 2:{
+  const bend=d*d*d;
+  x=.5+q*(.37+.035*sin(3*PI*d))*(1-bend)+.12*bend;
+  y=.29+.51*d;r=.078+.043*d;break
+ }
+ case 3:{
+  const dive=Math.max(0,(d-.36)/.64);
+  x=.5+q*(.36-.26*dive**3)+.10*dive**3;
+  y=.23+.56*dive**1.35;r=.074+.014*d;break
+ }
  case 4:x=.5+q*(.35-.24*d);y=.27+.46*d*d;r=.065+.034*d;break
  }
  s.r=L*r;s.x=clamp(x*W,s.r,W-s.r);s.y=clamp(y*H,s.r,H-s.r)
@@ -506,7 +516,7 @@ function attack(b){
  if(index>=5){ambush(b);return}
  if(index===0&&g.foes.length<4){spawn(index?'v5':'m0',-.85);spawn('v'+index,.85)}
  let count=[0,3,4,2,2,3][index];
- for(let j=0;j<count;j++)g.shots.push({from:b.x/W,top:b.y/H,to:(j+.5)/count,d:index===2?-j*.22:0,speed:index===3?.42:.5,x:b.x,y:b.y,r:0});
+ for(let j=0;j<count;j++)g.shots.push({from:count===3&&j===1?.5:j===0?.13:.87,top:count===3&&j===1?.20:.32,to:(j+.5)/count,d:index===2?-j*.22:0,speed:index===3?.42:.5,x:W*(count===3&&j===1?.5:j===0?.13:.87),y:H*(count===3&&j===1?.20:.32),r:0});
  if(index===4)b.armor=7
 }
 function hurt(){
@@ -661,8 +671,11 @@ function shoot(){
 }
 function strike(i,w){
  let dist=e=>hypot(e.x-aim.x,e.y-aim.y),wide=i===1?L*.16:i===2?L*.065:10;
- for(let e of [...g.shots])if(e.d>=0&&dist(e)<e.r+wide+7){if(e.hits>1&&i===0){e.hits--;burst(e.x,e.y,8,"#fff148");return sync()}g.shots.splice(g.shots.indexOf(e),1);burst(e.x,e.y,16,'#afffff');g.score+=50;pop();if(!i)return sync()}
  let b=g.boss,weak=b&&hypot(b.wx-aim.x,b.wy-aim.y)<b.r*.27+7;
+ // Aimed shots at the boss never clear an incoming boss attack.
+ // Balloons retain their area effect. Direct projectile taps still work.
+ for(let e of [...g.shots])if(e.d>=0&&(!weak||e.venom)&&dist(e)<e.r+wide+7){if(e.hits>1&&i===0){e.hits--;burst(e.x,e.y,8,"#fff148");return sync()}g.shots.splice(g.shots.indexOf(e),1);burst(e.x,e.y,16,'#afffff');g.score+=50;pop();if(!i)return sync()}
+
  let gap=e=>Math.min(...[e,...e.body].map(p=>dist(p)-p.r*.94));
  let targets=g.foes.filter(e=>gap(e)<wide).sort((a,b)=>gap(a)-gap(b));
  for(let e of targets.slice(0,i===1?8:1))hit(e,w.power);
@@ -701,7 +714,7 @@ function update(dt){
  if(s.special)positionAttack(s,b);else if(s.venom){
  s.x=W*(s.from+(s.to-s.from)*d);s.y=H*(s.top+(.76-s.top)*d);s.r=L*(.034+.045*d)
  }else{
- s.x=W*(index===2?s.to:s.from*(1-d)+s.to*d);s.y=H*(index===2?.14+d*.57:s.top+(.72-s.top)*d-.18*sin(d*PI));s.r=L*(.045+.054*d)}
+ s.x=W*(index===2?s.to:s.from*(1-d)+s.to*d);s.y=H*(index===2?.14+d*.57:s.top+(.72-s.top)*d-.11*sin(d*PI));s.r=L*(.045+.054*d)}
  if(d>=1){g.shots.splice(g.shots.indexOf(s),1);if(index===3&&!s.venom)g.ink=1.4;hurt();if(mode!=='play')return}
  }
  pump(dt);if(held&&mode==="play")shoot()
@@ -777,7 +790,7 @@ function gun(show){
 }
 function bossShot(s){
  if(s.r<=0)return;
- const k=index,d=s.d,theta=k===2?PI/2:Math.atan2(H*(.72-s.top-.18*PI*cos(d*PI)),W*(s.to-s.from));
+ const k=index,d=s.d,theta=k===2?PI/2:Math.atan2(H*(.72-s.top-.11*PI*cos(d*PI)),W*(s.to-s.from));
  const hue=['','#36edff','#ffc67d','#ff55e7','#ffca21','#ff4a94'][k];
  a.save();a.translate(s.x,s.y);a.scale(s.r/100,s.r/100);
  a.lineJoin='round';a.lineCap='round';

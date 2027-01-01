@@ -162,7 +162,7 @@ article .equipped{position:absolute;left:5px;bottom:67px;min-height:26px;border-
 <a href="salon.html?v=0417"><img src="covers/salon-pink.png" alt="" ><h3>미소살롱</h3><small>헤어·메이크업·네일아트</small></a>
 </article>
 <article data-tag="액션">
-<a href="bubble-panic.html?v=0417"><img src="bubble-panic.webp" alt="" ><h3>버블 패닉</h3><small>충치균 대소동 · 물총 슈팅</small></a>
+<a href="bubble-panic.html?v=0419"><img src="bubble-panic.webp" alt="" ><h3>버블 패닉</h3><small>충치균 대소동 · 물총 슈팅</small></a>
 </article>
 <article data-tag="퍼즐">
 <a href="tetris.html?v=0417"><img src="covers/tetris.png" alt="" loading="lazy"><h3>테트리스</h3><small>네 줄을 한 번에 지우면 대폭발!</small></a>
@@ -186,7 +186,7 @@ article .equipped{position:absolute;left:5px;bottom:67px;min-height:26px;border-
 </section>
 <div id="empty" hidden><p></p><button>전체 게임 보기</button></div>
 </main>
-<footer>© MISO ARCADE　·　미소 오락실 0.4.18</footer>
+<footer>© MISO ARCADE　·　미소 오락실 0.4.19</footer>
 <script>(()=>{
 'use strict';
 const id=location.pathname.split('/').pop().split('.')[0],key='miso.club.1';
@@ -272,7 +272,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  'M4 28 22 5Q29 1 27 9ZM22 10l2-2M8 3v10M3 8h10M23 19v9M19 24h8'
  ];
  function jewel(i){return '<span class="jewel"><svg viewBox="0 0 32 32" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+sigils[i]+'"/></svg></span>'}
- const prices=[50,60,140,300],grades=['미보유','희귀','영웅','전설','신화'],colors=['#91a6c6','#61deff','#d1a0ff','#ffd272','#ff7287'];
+ const prices=[200,60,140,300],grades=['미보유','희귀','영웅','전설','신화'],colors=['#91a6c6','#61deff','#d1a0ff','#ffd272','#ff7287'];
  let chosen='bubble-panic',confirmGear='',wonGear='';
  function inventory(){
  const levels=data.gear||{},lvl=levels[chosen]||0,item=relics[chosen],off=data.sleep?.[chosen],next=prices[lvl],left=data.coins-next,confirm=confirmGear===chosen+lvl;
@@ -280,7 +280,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(wonGear===chosen)return `<section class="eqWin ${lvl===4?"ascended":""}" style="--rar:${colors[lvl]}"><strong>${grades[lvl]} · ${lvl===4?"신화 각성":lvl===3?"각성 성공":lvl===1?"장비 획득":"강화 성공"}</strong><br>${jewel(keys.indexOf(chosen))}<h2>${item[0]}</h2>${lookup(chosen).title} · 장착 완료<p>${item[lvl]}</p><button data-do="game" data-k="${chosen}">바로 플레이</button><button data-do="cancel">상점으로</button></section>`;
  const boxes=keys.map(k=>{
  const n=levels[k]||0,g=lookup(k);
- return `<button class="eqTile" data-do="inspect" data-k="${k}" aria-pressed="${chosen===k}" style="--rar:${colors[n]}"><img alt="" src="${g.img}"><em>${n?data.sleep?.[k]?'해제':grades[n]:'M 50'}</em><b>${g.title}</b></button>`
+ return `<button class="eqTile" data-do="inspect" data-k="${k}" aria-pressed="${chosen===k}" style="--rar:${colors[n]}"><img alt="" src="${g.img}"><em>${n?data.sleep?.[k]?'해제':grades[n]:'M '+prices[0]}</em><b>${g.title}</b></button>`
  }).join('');
  return `<section class="eqDetail ${wonGear===chosen?'glory':''}" style="--rar:${colors[lvl]}">
  <div class="eqHead">${jewel(keys.indexOf(chosen))}<div><small>${lookup(chosen).title} · ${grades[lvl]}${lvl?off?' · 미장착':' · 장착 중':''}</small><b>${item[0]}</b></div><span>${'◆'.repeat(lvl)+'◇'.repeat(4-lvl)}</span></div>
@@ -323,7 +323,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   let body='';
   if(tab===0){
    body='<button class="mcCheck" data-do="daily" '+(date()<=data.day?'disabled>오늘 출석 완료 · 내일 또 만나!':'>오늘 출석하고 20코인 받기')+'</button><p>첫 목표를 반복할 때마다 2코인씩 쌓여. 각 단계 보상은 한 번씩만 받아. 살롱은 손님별 최초 1회만 인정돼.</p>';
-   body+='<button class="mcCheck" data-do="tab" data-k="1">◆ 장비 상점　·　50코인으로 첫 장비 구매</button>';
+   body+='<button class="mcCheck" data-do="tab" data-k="1">◆ 장비 상점　·　'+prices[0]+'코인으로 첫 장비 구매</button>';
    for(let [k,[label,unit,...goals]] of Object.entries(missions)){
     let g=lookup(k),v=data.steps[k]||0,goal=goals.find(n=>n>v);
     body+='<button class="mcRow" data-do="game" data-k="'+k+'"><img src="'+g.img+'" alt=""><span><b>'+g.title+'</b><small>'+label+' · '+v.toLocaleString()+(goal?' / '+goal.toLocaleString()+unit:' '+unit+' · 완료')+'</small>'+meter(v,goal||1)+'<span class="mcPrizes">'+goals.map((n,i)=>'<em class="'+(v>=n?'got':'')+'">'+(v>=n?'✓ ':'')+n+unit+' +'+prizes[i]+'</em>').join('')+'</span></span></button>'
