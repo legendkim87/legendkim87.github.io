@@ -209,7 +209,12 @@ function plane(img){
  g.fillStyle='#fff8';g.fillRect(c.width*.47,0,c.width*.06,c.height);cache.set(img,c);return c
 }
 const lv=data.sleep?.[id]?0:(data.gear?.[id]||0);
-window.MisoClub={earn,skin,plane,lv};
+// Purchased hints live in the shared wallet, independently of a run's free hints.
+const hintPrice=30;
+function hintWallet(){let a=read();return {coins:Math.max(0,Number(a.coins)||0),paid:Math.max(0,Math.floor(Number(a.hiddenHintCredits)||0))}}
+function buyHint(){let a=read();if(!Number.isSafeInteger(a.coins)||a.coins<hintPrice)return false;a.hiddenHintCredits=hintWallet().paid+1;return commit(a,-hintPrice,'히든히든 · 힌트 구매')}
+function useHint(){let a=read(),n=hintWallet().paid;if(!n)return false;a.hiddenHintCredits=n-1;return commit(a,0,'')}
+window.MisoClub={earn,skin,plane,lv,hintPrice,hintWallet,buyHint,useHint};
 (()=>{
  const mc=window.MisoClub,l=mc.lv;
  const [main,deep,edge]=[['#fff','#fff','#fff'],['#51cfff','#2152cc','#ceffff'],['#c782ff','#7122e4','#fce3ff'],['#ffd24e','#d9650b','#fffbc2'],['#ff4059','#850d53','#ffdb76']][l];
@@ -427,9 +432,21 @@ function play(){
  s.got.forEach(i=>mark(i));hud();layout();applyZoom();stamp=performance.now();tick()
 }
 function bonusEye(){return MisoClub.lv===4&&!s.freeEye?1:0}
+function hintCount(){return s.hints+bonusEye()+MisoClub.hintWallet().paid}
+function hintShop(){
+ if(dialog||mode!=='play'||!tick())return;
+ const {coins,paid}=MisoClub.hintWallet(),price=MisoClub.hintPrice;
+ const opts=[['돌아가기',()=>{stamp=performance.now()}]];
+ if(coins>=price)opts.push([price+' 코인 · 힌트 1개 구매',()=>{
+  stamp=performance.now();
+  if(MisoClub.buyHint()){hud();note('힌트 1개 구매 완료!')}else{hud();note('미소코인이 부족하거나 저장할 수 없어요')}
+ }]);
+ panel('힌트 충전','보유 미소코인 <strong>'+coins+'</strong>개<br>구매한 힌트 '+paid+'개 · 1개 '+price+'코인<br>'+(coins<price?'코인이 '+(price-coins)+'개 부족해요.':'구매한 힌트는 다음 모험에도 남아요.'),opts)
+}
 function hud(){
  $('found').textContent=s.got.length+' / '+spot.length;
- $('hint').innerHTML=icon('hint',19)+'<span class="hintWord">힌트</span>'+(s.hints+bonusEye());$('hint').setAttribute('aria-label','힌트 '+(s.hints+bonusEye())+'개');$('hint').disabled=!(s.hints+bonusEye());
+ const count=hintCount();
+ $('hint').innerHTML=icon('hint',19)+'<span class="hintWord">힌트</span>'+(count||'+');$('hint').setAttribute('aria-label',count?'힌트 '+count+'개':'힌트 충전');$('hint').title=count?'힌트 사용':'미소코인으로 힌트 충전';$('hint').disabled=false;
  if(MisoClub.lv){let e=$('hint');e.style.color=MisoClub.hue;e.style.borderColor=MisoClub.hue;e.style.boxShadow='inset 0 0 12px '+MisoClub.hue+'55';if(bonusEye())e.querySelector('svg').style.filter='drop-shadow(0 0 4px #ff5166)'}
  $('life').setAttribute('aria-label',s.h+'개 남음')
 }
@@ -443,9 +460,11 @@ function mark(i,h=false){
  })
 }
 function hint(){
- if(!(s.hints+bonusEye())||dialog||mode!=='play'||document.querySelector('.hintRing'))return;
+ if(dialog||mode!=='play'||document.querySelector('.hintRing'))return;
+ if(!hintCount()){hintShop();return}
+ if(!tick())return;
  let left=spot.map((_,i)=>i).filter(i=>!s.got.includes(i)),i=left[Math.floor(Math.random()*left.length)];
- if(i===undefined)return;if(bonusEye()){s.freeEye=true;note('예지 · 무료 힌트')}else s.hints--;save();hud();fx('hint');if(z>1){dx=.5-spot[i][0]*z/300;dy=.5-spot[i][1]*z/300;applyZoom()}mark(i,true)
+ if(i===undefined)return;if(bonusEye()){s.freeEye=true;note('예지 · 무료 힌트')}else if(s.hints>0)s.hints--;else if(!MisoClub.useHint()){hud();note('힌트를 사용할 수 없어요');return}save();hud();fx('hint');if(z>1){dx=.5-spot[i][0]*z/300;dy=.5-spot[i][1]*z/300;applyZoom()}mark(i,true)
 }
 function guess(x,y,l){
  if(dialog||mode!=='play'||!tick())return;
@@ -472,7 +491,7 @@ function tick(){
 }
 setInterval(tick,80);
 function pause(){
- if(!tick())return;save();panel('잠깐 쉬어 가기',levels[s.n][0]+' · '+(s.n+1)+'단계<br>두 그림에서 다른 곳을 찾아 눌러요.<br>돋보기로 키운 뒤 끌어서 움직일 수 있어요.',[['첫 화면',home],['계속하기',()=>{stamp=performance.now()}]])
+ if(!tick())return;save();panel('잠깐 쉬어 가기',levels[s.n][0]+' · '+(s.n+1)+'단계<br>두 그림에서 다른 곳을 찾아 눌러요.<br>돋보기로 키운 뒤 끌어서 움직일 수 있어요.',[['첫 화면',home],['힌트 충전',()=>{stamp=performance.now();hintShop()}],['계속하기',()=>{stamp=performance.now()}]])
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});window.addEventListener('pagehide',()=>{pause();save()});
 function resetLevel(){s.freeEye=false;s.clockGift=s.guard=false;s.got=[];s.ms=120000;s.phase='play'}
