@@ -43,6 +43,18 @@ em{color:#72fff0;font-style:normal}
 .difficulty .picked .levelChoice[aria-pressed=false]{opacity:.62}
 .difficulty .picked{pointer-events:none}.difficulty .picked button{pointer-events:none}
 @media(max-height:360px){#ui .difficulty #buttons{margin:8px auto 14px}.difficulty h2{margin:0}.difficulty p{margin:5px 0}}
+/* A separate cinematic ending: no automatic restart. */
+.ending{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,2.5vh,24px);padding:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 36%,#f6c2e94d,transparent 63%),linear-gradient(165deg,#442a81,#201044 72%,#130a2e);text-align:center}
+.ending-head{color:#ffe7a2;font-weight:900;letter-spacing:.16em;font-size:clamp(11px,2vmin,15px);text-shadow:0 2px #4b2566}
+.ending-frame{width:min(100%,850px);max-height:65vh;aspect-ratio:3/2;position:relative;border:2px solid #ffdfa9;border-radius:24px;background:#47286d;box-shadow:0 15px 48px #140c4277,0 0 28px #ffb9e541;overflow:hidden;animation:endingIn .5s ease-out both}
+.ending-frame img{width:100%;height:100%;max-height:65vh;object-fit:contain;display:block}
+.ending-final{font-size:clamp(24px,5.3vmin,46px);color:#fff4bf;text-shadow:0 3px #6a287a,0 0 20px #ffbe5455;margin:0}
+.ending-caption{width:min(92%,620px);font-size:clamp(15px,4vmin,23px);line-height:1.55;word-break:keep-all;text-shadow:0 2px 5px #1b103e}
+.ending-caption p{margin:5px 0}.ending-caption small{color:#ffe3ab;font-size:clamp(11px,2.8vmin,15px)}
+.ending .row{flex-wrap:wrap;gap:8px;margin:0}.ending-dots{display:flex;gap:7px}.ending-dots i{width:8px;height:8px;border-radius:50%;background:#ffffff59}.ending-dots i.on{background:#ffe9a2;box-shadow:0 0 8px #ffd55b}
+@keyframes endingIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+@media(max-height:520px) and (orientation:landscape){.ending{gap:5px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto 1fr auto auto;align-content:center;justify-items:center}.ending-head{grid-column:1/3}.ending-frame{grid-column:1;grid-row:2/5;width:98%;max-height:77vh}.ending-frame img{max-height:77vh}.ending-caption{grid-column:2;grid-row:2}.ending-dots{grid-column:2;grid-row:3}.ending .row{grid-column:2;grid-row:4}.ending-final{font-size:clamp(21px,5vmin,30px)}}
+@media(prefers-reduced-motion:reduce){.ending-frame{animation:none}}
 </style>
 <canvas id="screen"></canvas><div id="ui"></div><button id="sound" aria-label="소리"></button>
 <script>(()=>{
@@ -205,7 +217,8 @@ function menu(title,body,...buttons){
 function home(){
  cueMotion(-1);
  set('home','<div class="hero center"><div class="brand">MISO ARCADE</div><h1>BUBBLE<br><i>PANIC</i></h1><div class="sub">충치균 대소동</div><div class="menu"><div class="row" id="start"></div><div class="row" id="more"></div></div></div>');
- $('start').append(button('▶ 전투 시작',()=>choose(()=>story(0)),'big'));$('more').append(button('구역 선택',()=>choose(map)),button('게임 방법',help))
+ $('start').append(button('▶ 전투 시작',()=>choose(()=>story(0)),'big'));$('more').append(button('구역 선택',()=>choose(map)),button('게임 방법',help));
+ if(save.best[9]||save.normal[9]){let row=document.createElement('div');row.className='row';row.append(button('엔딩 다시 보기',()=>ending(0,0)));$('more').after(row)}
 }
 function help(){set('help');menu('구강 수호대 훈련소','<p>화면을 꾹 누르고 끌어서 <em>조준점</em>을 괴물에 맞춰 봐. 손가락 왼쪽 위로 물총이 연속 발사돼! 마우스는 직접 조준해. 가까이 오기 전에 씻어 내자. 초록 독침은 쏴서 막고 애벌레는 몸통을 노려 봐.</p><p>물총은 연사, 거품총은 넓게, 물대포는 강하게! 물총과 거품총은 무제한! 물대포는 총 7초 동안 뿜고 3초 쉬어. <em>물풍선</em> 버튼을 한 번 누르면 연사 중에도 중앙 바닥으로 바로 던져. 가운데로 몰려올 때 써 봐!</p><p>보스의 <em>금빛 표적</em>을 맞히면 피해가 두 배!<br>키보드　1·2·3 무기 전환　스페이스 물풍선</p>',button('돌아가기',home,'big'))}
 function map(){set('map');menu('양치 원정대 · '+(easy?'보통':'어려움'),'<div class="grid" id="levels"></div>',button('처음으로',home));bossNames.forEach((v,i)=>{let b=button('<img src="'+assets[bossKey(i)]+'">'+(i+1)+' · '+(i>save.open?'잠김':names[i])+(scores()[i]?'<br>★ '+scores()[i]:''),()=>start(i));b.disabled=i>save.open;$('levels').append(b)})}
@@ -273,9 +286,27 @@ function sync(){gauge();
 function note(v,n=1.45){put('msg',v);g.note=n}
 function pause(){if(mode!=='play')return;set('pause');menu('잠깐 쉬기','<p>'+names[index]+' · '+g.score+'점</p>',button('처음으로',home),button('계속하기',resume,'big'))}
 function resume(){set('play');hud();g.inv=Math.max(.6,g.inv)}
+const endingScenes=[
+ ['miso-bp-ending-brush.webp','다음 날 아침','아이는 먼저 칫솔을 집어 들었어요.','구석구석 꼼꼼하게, 스스로 양치했어요!'],
+ ['miso-bp-ending-kingdom.webp','치아 왕국의 평화','충치괴물은 모두 사라졌어요!','깨끗하고 건강한 하얀 이가 반짝반짝 빛났어요.'],
+ ['miso-bp-ending-smile.webp','HAPPY ENDING','치아 왕국 대승리!','“앞으로 매일 양치할 거야!”']
+];
+let endingNo=0,endingScore=0;
+function ending(n,score=endingScore){
+ if(n<0||n>=endingScenes.length)return;
+ cueMotion(-1);endingNo=n;endingScore=score;let [src,label,title,desc]=endingScenes[n],last=n===endingScenes.length-1;
+ set('ending','<section class="ending"><div class="ending-head">'+label+'</div><div class="ending-frame"><img src="'+src+'" alt="'+title+'"></div><div class="ending-caption"><h2 class="ending-final">'+title+'</h2><p>'+desc+'</p>'+(last&&score?'<small>마지막 전투 '+score.toLocaleString()+'점 · 10구역 완료</small>':'')+'</div><div class="ending-dots" aria-hidden="true">'+endingScenes.map((_,i)=>'<i class="'+(i===n?'on':'')+'"></i>').join('')+'</div><div class="row" id="endingButtons"></div></section>');
+ if(!last){let nextImage=new Image();nextImage.src=endingScenes[n+1][0]}
+ const buttons=$('endingButtons');
+ if(last)buttons.append(button('엔딩 다시 보기',()=>ending(0,score)),button('처음으로',home,'big'));
+ else buttons.append(button('다음 ▶',()=>ending(n+1,score),'big'));
+ // Soft existing game SFX only, no new soundtrack.
+ pop()
+}
 function end(won){
  let last=won&&index===9;if(won){scores()[index]=Math.max(scores()[index]||0,g.score);save.open=Math.max(save.open,Math.min(9,index+1));store();pop()}else tone(350,65,.7);
- set(won?'win':'lost');menu(last?'치아 왕국 대승리!':won?'반짝반짝, 깨끗해!':'충치균의 댄스 타임!', '<p><em>'+names[index]+' · '+g.score.toLocaleString()+'점</em><br>'+(last?'아침이 되자 아이는 스스로 칫솔을 집었어.<br>그런데 주머니 속 초콜릿이…?!':won?bossNames[index]+'까지 씻어 냈어!':'금빛 약점과 보스 공격을 먼저 노려 봐.')+'</p>',button('처음으로',home),button(last?'다시 도전':won?'다음 구역':'재도전',()=>start(last?0:won?index+1:index),'big'))
+ if(last){ending(0,g.score);return}
+ set(won?'win':'lost');menu(won?'반짝반짝, 깨끗해!':'충치균의 댄스 타임!', '<p><em>'+names[index]+' · '+g.score.toLocaleString()+'점</em><br>'+(won?bossNames[index]+'까지 씻어 냈어!':'금빛 약점과 보스 공격을 먼저 노려 봐.')+'</p>',button('처음으로',home),button(won?'다음 구역':'재도전',()=>start(won?index+1:index),'big'))
 }
 function release(){if(g)g.flow=false;hiss(false);held=false;finger=null;aim.touch=false}
 function steer(e){
@@ -902,6 +933,7 @@ function battlefield(){
  for(let i=0;i<4;i++)orb(x+cos(i*PI/2)*r,y+sin(i*PI/2)*r,2.5,'#77ffff');
 }
 function draw(dt){
+ if(mode==='ending')return;
  let play=mode==='play'||mode==='pause',storyNow=mode==='story';
  backdrop(play&&index>=5?['zones3','zones1','zones0','zones2','bg'][index-5]:play&&index>0&&index<5?'zones'+(index-1):'bg');
  if(play&&index>=5&&index<9){let tint=['#0b307775','#a43f155e','#00713366','#62119455'][index-5];shade(tint,tint,'#29095855')}
@@ -930,6 +962,7 @@ let prev=0;
 function frame(ms){
  let dt=Math.min(.05,(ms-prev)/1000);prev=ms;clock+=dt;t+=dt;
  if(mode==='story'&&t>2.75)story(frameNo+1);
+ if(mode==='ending'&&endingNo<endingScenes.length-1&&t>6)ending(endingNo+1);
  if(mode==='play')update(dt);
  draw(dt);requestAnimationFrame(frame)
 }
